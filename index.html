@@ -92,11 +92,24 @@
         .donate-title { font-size: 1.3rem; font-weight: 800; color: #0077be; margin: 0 0 8px 0; }
         .donate-text { font-size: 0.95rem; line-height: 1.6; color: #555; margin: 0 0 18px 0; }
         .donate-buttons { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
-        .donate-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 26px; border-radius: 30px; font-size: 1rem; font-weight: 700; text-decoration: none; color: white; background: #0077be; box-shadow: 0 3px 8px rgba(0,119,190,0.3); transition: transform 0.15s, background-color 0.2s; }
+        .donate-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 26px; border-radius: 30px; font-size: 1rem; font-weight: 700; text-decoration: none; color: white; background: #0077be; border: none; cursor: pointer; box-shadow: 0 3px 8px rgba(0,119,190,0.3); transition: transform 0.15s, background-color 0.2s; }
         .donate-btn:hover { background: #005f98; transform: translateY(-1px); }
         .donate-btn.paypal { background: #ffc439; color: #1a1a1a; box-shadow: 0 3px 8px rgba(255,196,57,0.4); }
         .donate-btn.paypal:hover { background: #f0b52a; }
         .donate-note { font-size: 0.75rem; color: #888; margin: 14px 0 0 0; }
+
+        /* Donation popup modal */
+        .donate-modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58); display: none; justify-content: center; align-items: center; padding: 18px; z-index: 8000; }
+        .donate-modal-backdrop.open { display: flex; }
+        .donate-modal { position: relative; width: 100%; max-width: 440px; background: #ffffff; border-radius: 18px; padding: 26px 24px 22px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25); text-align: center; }
+        .donate-modal-close { position: absolute; top: 12px; right: 14px; width: 34px; height: 34px; border: none; border-radius: 50%; background: #f1f5f9; color: #475569; font-size: 1.2rem; line-height: 1; cursor: pointer; }
+        .donate-modal-close:hover { background: #e2e8f0; color: #0f172a; }
+        .donate-modal h3 { margin: 0 0 12px 0; font-size: 1.2rem; color: #0077be; }
+        .donate-modal p { margin: 0 0 10px 0; font-size: 0.96rem; line-height: 1.65; color: #334155; }
+        .donate-modal p.highlight-end { color: #b91c1c; font-weight: 700; }
+        .donate-modal-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+        .donate-modal-cancel { min-height: 44px; padding: 0 20px; border-radius: 24px; border: 1px solid #cbd5e1; background: #fff; color: #475569; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+        .donate-modal-cancel:hover { background: #f8fafc; }
 
         .map-container { width: 100%; height: 480px; border-radius: 12px; overflow: hidden; background: #eee; position: relative; }
         #map { width: 100%; height: 100%; z-index: 1; }
@@ -226,7 +239,7 @@
                 Please support Tide Canada. Your donation goes toward site maintenance and promotion.
             </p>
             <div class="donate-buttons">
-                <a class="donate-btn paypal" href="https://paypal.me/YonghoJI" target="_blank" rel="noopener">💙 Donate with PayPal</a>
+                <button type="button" class="donate-btn paypal" id="openDonateModalBtn">💙 Donate with PayPal</button>
             </div>
             <p class="donate-note">Donations are voluntary and non-refundable. Tide Canada is not a registered charity, so donations are not tax-deductible.</p>
         </section>
@@ -539,6 +552,21 @@
 
 </div>
 
+<!-- Donation Popup Modal -->
+<div class="donate-modal-backdrop open" id="donateModal" role="dialog" aria-modal="true" aria-labelledby="donateModalTitle">
+    <div class="donate-modal">
+        <button type="button" class="donate-modal-close" id="closeDonateModalBtn" aria-label="Close popup">&times;</button>
+        <h3 id="donateModalTitle">🌊 Support Tide Canada</h3>
+        <p>Please donate to keep Tide Canada running!</p>
+        <p class="highlight-end">December 2026 will be our final month of operation.</p>
+        <p>With your donation, we can continue operating in 2027.</p>
+        <div class="donate-modal-actions">
+            <a class="donate-btn paypal" href="https://paypal.me/YonghoJI" target="_blank" rel="noopener">💙 Donate with PayPal</a>
+            <button type="button" class="donate-modal-cancel" id="cancelDonateModalBtn">Close</button>
+        </div>
+    </div>
+</div>
+
 <footer class="site-footer">
     <div class="footer-content">
         <p>Long range, accurate Tide charts and graphs for thousands of locations worldwide.</p>
@@ -553,6 +581,34 @@
 </footer>
 
 <script>
+    /* ---------- Donation popup ---------- */
+    (function initDonateModal() {
+        const openBtn = document.getElementById('openDonateModalBtn');
+        const modal = document.getElementById('donateModal');
+        const closeBtn = document.getElementById('closeDonateModalBtn');
+        const cancelBtn = document.getElementById('cancelDonateModalBtn');
+        if (!openBtn || !modal) return;
+
+        function openModal() {
+            modal.classList.add('open');
+        }
+        function closeModal() {
+            modal.classList.remove('open');
+        }
+
+        openBtn.addEventListener('click', openModal);
+        if (closeBtn) closeBtn.addEventListener('click', closeModal);
+        if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+        });
+
+        openModal();
+    })();
+
     setTimeout(() => {
         const loader = document.getElementById('app-loader');
         if (loader) { loader.style.opacity = '0'; setTimeout(() => { loader.style.display = 'none'; }, 500); }
