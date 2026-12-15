@@ -74,6 +74,14 @@
 
         .card { background: white; width: 100%; padding: 20px; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); box-sizing: border-box; position: relative; }
         .section-title { font-size: 1.1rem; font-weight: 800; color: #333; margin-bottom: 15px; border-left: 5px solid #0077be; padding-left: 10px; }
+        .tide-chart-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:15px; }
+        .tide-chart-heading .section-title { margin:0; }
+        .tide-chart-actions { display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+        .tide-control-btn { border:1px solid #cbd5e1; background:#fff; color:#334155; border-radius:8px; padding:7px 10px; font-size:.82rem; font-weight:700; cursor:pointer; }
+        .tide-control-btn.active { background:#0077be; border-color:#0077be; color:#fff; }
+        .tide-control-btn.danger { border-color:#ef9a9a; color:#b71c1c; }
+        .tide-threshold-note { font-size:.82rem; color:#b71c1c; margin:-5px 0 12px; min-height:18px; }
+        @media (max-width:520px) { .tide-chart-heading { align-items:flex-start; flex-direction:column; } .tide-chart-actions { width:100%; justify-content:flex-start; } }
 
         .date-controls { display: flex; justify-content: space-between; background: #f8f9fa; padding: 8px; border-radius: 10px; margin-bottom: 15px; }
         .nav-btn { background: white; border: 1px solid #ddd; width: 40px; height: 40px; border-radius: 8px; cursor: pointer; font-size: 1.2rem; }
@@ -200,7 +208,16 @@
         </div>
 
         <div class="card">
-            <div class="section-title">Tide Graph</div>
+            <div class="tide-chart-heading">
+                <div class="section-title">Tide Graph</div>
+                <div class="tide-chart-actions" aria-label="Tide graph settings">
+                    <button type="button" class="tide-control-btn active" id="unitFtBtn" onclick="setTideUnit('ft')">ft</button>
+                    <button type="button" class="tide-control-btn" id="unitMBtn" onclick="setTideUnit('m')">m</button>
+                    <button type="button" class="tide-control-btn danger" id="setRiskBtn" onclick="setRiskThresholdManually()">Set danger level</button>
+                    <button type="button" class="tide-control-btn" id="clearRiskBtn" onclick="clearRiskThreshold()" style="display:none">Clear</button>
+                </div>
+            </div>
+            <div id="riskThresholdNote" class="tide-threshold-note">Tap a high/low tide value on the graph to set your danger level.</div>
             <div id="currentInfo" class="info-box">Touch chart for details</div>
             <div class="date-controls">
                 <button class="nav-btn" onclick="changeDate(-1)">◀</button>
@@ -649,8 +666,14 @@
     let map = null;
     let currentLat = 49.12;
     let currentLon = -123.18;
-    let currentStationCode = '07607';
-    let currentStationName = 'Steveston';
+    let currentStationCode = '07654';
+    let currentStationName = 'New Westminster';
+    let tideUnit = localStorage.getItem('tide_display_unit') || 'ft';
+    let riskThresholdMeters = Number(localStorage.getItem('tide_risk_threshold_m'));
+    if (!Number.isFinite(riskThresholdMeters) || localStorage.getItem('tide_risk_threshold_m') === null) riskThresholdMeters = null;
+    let lastDailyLineData = [];
+    let lastDailyPointData = [];
+    let lastWeeklyPoints = [];
 
     const searchInput = document.getElementById('stationSearch');
     const suggestionsList = document.getElementById('suggestions');
@@ -705,7 +728,7 @@
 
         const urlParams = new URLSearchParams(window.location.search);
         const codeParam = urlParams.get('code');
-        const savedCode = localStorage.getItem('tide_station_code');
+        const savedCode = '07654'; // Keep the requested station fixed to New Westminster
 
         if (codeParam) {
             const s = allStations.find(st => st.code === codeParam);
@@ -722,6 +745,7 @@
             searchInput.value = currentStationName;
             fetchTideData();
         }
+        updateTideControls();
     }
 
     function initMap() {
@@ -797,14 +821,20 @@
 
             if (sObj) fetchWeekly(sObj.id);
 
-            const idToUse = sObj ? sObj.id : '5cebf1df3d0f4a073c4bbcb5';
+            if (!sObj) throw new Error(`DFO station 07654 (New Westminster) was not found.`);
+            const idToUse = sObj.id;
             const [resCurve, resHilo] = await Promise.all([
                 fetch(`https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/${idToUse}/data?time-series-code=wlp&from=${start}&to=${end}`),
                 fetch(`https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/${idToUse}/data?time-series-code=wlp-hilo&from=${start}&to=${end}`)
             ]);
+            if (!resCurve.ok) throw new Error(`Tide curve API error: HTTP ${resCurve.status}`);
+            if (!resHilo.ok) throw new Error(`High/low tide API error: HTTP ${resHilo.status}`);
 
             const curveData = await resCurve.json();
             const hiloData = await resHilo.json();
+            if (!Array.isArray(curveData) || !Array.isArray(hiloData)) {
+                throw new Error('DFO returned an unexpected data format.');
+            }
             const lineData = curveData.map(i => ({ x: i.eventDate, y: i.value }));
             const pointData = hiloData.map(i => ({ x: i.eventDate, y: i.value }));
 
@@ -814,13 +844,113 @@
 
         } catch (e) {
             console.error(e);
-            document.getElementById('loadingText').innerText = "Data Unavailable";
+            document.getElementById('loadingText').innerText = `Data Unavailable: ${e.message || 'Please check your connection.'}`;
             retryBtn.style.display = 'block';
             renderChart([], []);
         }
     }
 
+    const METERS_TO_FEET = 3.280839895;
+    function displayTideHeight(meters, digits = 2) {
+        const value = tideUnit === 'ft' ? meters * METERS_TO_FEET : meters;
+        return value.toFixed(digits) + tideUnit;
+    }
+    function updateTideControls() {
+        document.getElementById('unitFtBtn').classList.toggle('active', tideUnit === 'ft');
+        document.getElementById('unitMBtn').classList.toggle('active', tideUnit === 'm');
+        const note = document.getElementById('riskThresholdNote');
+        const clearBtn = document.getElementById('clearRiskBtn');
+        if (riskThresholdMeters === null) {
+            note.textContent = 'Tap a high/low tide value on the graph to set your danger level.';
+            clearBtn.style.display = 'none';
+        } else {
+            note.textContent = `Danger level: ${displayTideHeight(riskThresholdMeters)} — levels below this line are marked as shallow-risk.`;
+            clearBtn.style.display = 'inline-block';
+        }
+    }
+    function setTideUnit(unit) {
+        if (unit !== 'ft' && unit !== 'm') return;
+        tideUnit = unit;
+        localStorage.setItem('tide_display_unit', unit);
+        updateTideControls();
+        if (myChart || lastDailyLineData.length || lastDailyPointData.length) renderChart(lastDailyLineData, lastDailyPointData);
+        if (weeklyChart || lastWeeklyPoints.length) renderWeeklyChart(lastWeeklyPoints);
+    }
+    function setRiskThreshold(meters) {
+        if (!Number.isFinite(meters)) return;
+        riskThresholdMeters = meters;
+        localStorage.setItem('tide_risk_threshold_m', String(meters));
+        updateTideControls();
+        if (lastDailyLineData.length) renderChart(lastDailyLineData, lastDailyPointData);
+        if (lastWeeklyPoints.length) renderWeeklyChart(lastWeeklyPoints);
+    }
+    function setRiskThresholdManually() {
+        const current = riskThresholdMeters === null ? '' : (tideUnit === 'ft' ? riskThresholdMeters * METERS_TO_FEET : riskThresholdMeters).toFixed(2);
+        const answer = prompt(`Enter your danger tide level in ${tideUnit}:`, current);
+        if (answer === null || answer.trim() === '') return;
+        const value = Number(answer);
+        if (!Number.isFinite(value) || value < 0) { alert('Please enter a valid positive tide height.'); return; }
+        setRiskThreshold(tideUnit === 'ft' ? value / METERS_TO_FEET : value);
+    }
+    function clearRiskThreshold() {
+        riskThresholdMeters = null;
+        localStorage.removeItem('tide_risk_threshold_m');
+        updateTideControls();
+        if (lastDailyLineData.length) renderChart(lastDailyLineData, lastDailyPointData);
+        if (lastWeeklyPoints.length) renderWeeklyChart(lastWeeklyPoints);
+    }
+    function getRiskScaleBounds(points) {
+        const values = (points || []).map(p => Number(p.y)).filter(Number.isFinite);
+        if (riskThresholdMeters !== null) values.push(riskThresholdMeters);
+        if (!values.length) return {};
+        let min = Math.min(...values);
+        let max = Math.max(...values);
+        const padding = Math.max((max - min) * 0.08, 0.25);
+        min -= padding;
+        max += padding;
+        return { min, max };
+    }
+
+    function makeRiskLinePlugin() {
+        return { id: 'riskThreshold', afterDatasetsDraw(chart) {
+            if (riskThresholdMeters === null || !chart.scales.y || !chart.chartArea) return;
+            const y = chart.scales.y.getPixelForValue(riskThresholdMeters);
+            if (!Number.isFinite(y) || y < chart.chartArea.top || y > chart.chartArea.bottom) return;
+            const c = chart.ctx; c.save();
+            c.fillStyle = 'rgba(229,57,53,0.09)';
+            c.fillRect(chart.chartArea.left, y, chart.chartArea.right-chart.chartArea.left, chart.chartArea.bottom-y);
+            c.beginPath(); c.moveTo(chart.chartArea.left, y); c.lineTo(chart.chartArea.right, y);
+            c.strokeStyle = '#d32f2f'; c.lineWidth = 2.5; c.setLineDash([8,4]); c.stroke(); c.setLineDash([]);
+            const label = `DANGER ${displayTideHeight(riskThresholdMeters)}`;
+            c.font = 'bold 12px Arial'; c.textAlign = 'right';
+            const labelY = Math.max(chart.chartArea.top + 14, y - 7);
+            const labelWidth = c.measureText(label).width;
+            c.fillStyle = 'rgba(255,255,255,0.92)';
+            c.fillRect(chart.chartArea.right - labelWidth - 12, labelY - 12, labelWidth + 10, 16);
+            c.fillStyle = '#b71c1c';
+            c.fillText(label, chart.chartArea.right - 6, labelY);
+            c.restore();
+        }};
+    }
+    function selectNearestTideLabel(chart, event, points) {
+        if (!points || !points.length) return;
+        const x = event.x;
+        const y = event.y;
+        let best = null, bestDistance = Infinity;
+        points.forEach(point => {
+            const px = chart.scales.x.getPixelForValue(point.x);
+            const py = chart.scales.y.getPixelForValue(point.y);
+            const distance = Math.hypot(px-x, py-y);
+            if (distance < bestDistance) { bestDistance = distance; best = point; }
+        });
+        // A generous hit area makes the printed high/low value easy to tap on phones.
+        if (best && bestDistance < 65) setRiskThreshold(best.y);
+    }
+
     function renderChart(lineData, pointData) {
+        if (myChart) { myChart.destroy(); myChart = null; }
+        lastDailyLineData = lineData;
+        lastDailyPointData = pointData;
         const ctx = document.getElementById('tideChart').getContext('2d');
         const infoBox = document.getElementById('currentInfo');
 
@@ -842,7 +972,7 @@
                 const y = chart.scales.y.getPixelForValue(val);
                 ctx.beginPath(); ctx.arc(x, y, 5, 0, 2 * Math.PI); ctx.fillStyle = '#2196F3'; ctx.fill();
                 const tStr = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-                const vStr = val.toFixed(2) + "m";
+                const vStr = displayTideHeight(val);
                 ctx.font = "bold 11px Arial";
                 const w = 54, h = 30;
                 let by = y - h - 10; if (by < chart.scales.y.top) by = y + 10;
@@ -868,7 +998,7 @@
                     ctx.beginPath(); ctx.arc(x, y, 5, 0, 2 * Math.PI); ctx.fillStyle = '#ff5722'; ctx.fill();
                     const val = chart.data.datasets[activePoint.datasetIndex].data[activePoint.index];
                     const tStr = new Date(val.x).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-                    const vStr = val.y.toFixed(2) + "m";
+                    const vStr = displayTideHeight(val.y);
                     ctx.font = "bold 11px Arial";
                     const w = 54, h = 30;
                     let by = y - h - 12; if (by < chart.scales.y.top) by = y + 12;
@@ -886,14 +1016,15 @@
             data: {
                 datasets: [
                     { label: 'Level', data: lineData, borderColor: '#4facfe', backgroundColor: 'rgba(79, 172, 254, 0.1)', borderWidth: 2, pointRadius: 0, fill: true, tension: 0.4, datalabels: { display: false } },
-                    { label: 'Hi/Lo', data: pointData, type: 'scatter', backgroundColor: 'red', pointRadius: 5, datalabels: { display: true, color: '#333', backgroundColor: 'rgba(255,255,255,0.8)', borderRadius: 4, font: { weight: 'bold' }, align: 'top', formatter: (v) => new Date(v.x).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + `\n${v.y.toFixed(2)}m` } }
+                    { label: 'Hi/Lo', data: pointData, type: 'scatter', backgroundColor: 'red', pointRadius: 5, datalabels: { display: true, color: '#333', backgroundColor: 'rgba(255,255,255,0.8)', borderRadius: 4, font: { weight: 'bold' }, align: 'top', formatter: (v) => new Date(v.x).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + `\n${displayTideHeight(v.y)}` } }
                 ]
             },
-            plugins: [curTimePlugin, hoverPlugin],
+            plugins: [curTimePlugin, hoverPlugin, makeRiskLinePlugin()],
             options: {
                 responsive: true, maintainAspectRatio: false,
+                onClick: (event, elements, chart) => selectNearestTideLabel(chart, event, pointData),
                 interaction: { mode: 'index', intersect: false },
-                scales: { x: { type: 'time', time: { unit: 'hour', displayFormats: { hour: 'H' } }, grid: { display: false } }, y: { title: { display: false } } },
+                scales: { x: { type: 'time', time: { unit: 'hour', displayFormats: { hour: 'H' } }, grid: { display: false } }, y: { ...getRiskScaleBounds(lineData.concat(pointData)), title: { display: true, text: tideUnit }, ticks: { callback: value => tideUnit === 'ft' ? (value * METERS_TO_FEET).toFixed(1) : Number(value).toFixed(1) } } },
                 plugins: {
                     legend: { display: false },
                     tooltip: {
@@ -902,12 +1033,13 @@
                             if (ctx.tooltip.opacity === 0) return;
                             const d = ctx.tooltip.dataPoints[0];
                             const t = new Date(d.parsed.x).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-                            infoBox.innerHTML = `Selected: <span style="color:#ff5722">${t}</span> &nbsp; Height: <span style="color:#0d47a1">${d.parsed.y.toFixed(2)}m</span>`;
+                            infoBox.innerHTML = `Selected: <span style="color:#ff5722">${t}</span> &nbsp; Height: <span style="color:#0d47a1">${displayTideHeight(d.parsed.y)}</span>`;
                         }
                     }
                 }
             }
         });
+        updateTideControls();
     }
 
     async function fetchWeather(lat, lon) {
@@ -973,65 +1105,46 @@
             });
             pts.forEach(p => { p.lowest = (p.y === dayMin[new Date(p.x).toDateString()]); });
 
-            if (weeklyChart) weeklyChart.destroy();
-            const ctx = document.getElementById('weeklyChart').getContext('2d');
-
-            weeklyChart = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    datasets: [{
-                        label: 'Tide',
-                        data: pts,
-                        borderColor: '#4facfe',
-                        backgroundColor: 'rgba(79,172,254,0.12)',
-                        borderWidth: 2,
-                        fill: true,
-                        tension: 0.4,
-                        cubicInterpolationMode: 'monotone',
-                        pointBackgroundColor: pts.map(p => p.high ? '#e53935' : '#1e88e5'),
-                        pointBorderColor: pts.map(p => p.lowest ? '#ff9800' : '#fff'),
-                        pointBorderWidth: pts.map(p => p.lowest ? 3 : 1),
-                        pointRadius: pts.map(p => p.lowest ? 7 : 5),
-                        datalabels: {
-                            display: true,
-                            color: ctx => pts[ctx.dataIndex].high ? '#c62828' : '#0d47a1',
-                            backgroundColor: 'rgba(255,255,255,0.85)',
-                            borderRadius: 4,
-                            padding: 3,
-                            font: { size: 10, weight: 'bold' },
-                            align: ctx => pts[ctx.dataIndex].high ? 'top' : 'bottom',
-                            formatter: v => new Date(v.x).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + '\n' + v.y.toFixed(1) + 'm'
-                        }
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    layout: { padding: { top: 30, bottom: 30, left: 5, right: 15 } },
-                    scales: {
-                        x: {
-                            type: 'time',
-                            min: s.getTime(),
-                            max: e.getTime(),
-                            time: { unit: 'day', displayFormats: { day: 'M/d (EEE)' } },
-                            grid: { display: true, color: 'rgba(0,0,0,0.12)' }
-                        },
-                        y: { title: { display: true, text: 'm' }, grace: '10%' }
-                    },
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            callbacks: {
-                                title: items => new Date(items[0].parsed.x).toLocaleString('en-GB', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
-                                label: item => (pts[item.dataIndex].high ? 'High ' : 'Low ') + item.parsed.y.toFixed(2) + 'm'
-                            }
-                        }
-                    }
-                }
-            });
+            lastWeeklyPoints = pts;
+            renderWeeklyChart(pts);
         } catch (err) {
             console.error(err);
         }
+    }
+
+    function renderWeeklyChart(pts) {
+        if (weeklyChart) weeklyChart.destroy();
+        const ctx = document.getElementById('weeklyChart').getContext('2d');
+        weeklyChart = new Chart(ctx, {
+            type: 'line',
+            data: { datasets: [{
+                label: 'Tide', data: pts, borderColor: '#4facfe', backgroundColor: 'rgba(79,172,254,0.12)',
+                borderWidth: 2, fill: true, tension: 0.4, cubicInterpolationMode: 'monotone',
+                pointBackgroundColor: pts.map(p => p.high ? '#e53935' : '#1e88e5'),
+                pointBorderColor: pts.map(p => p.lowest ? '#ff9800' : '#fff'),
+                pointBorderWidth: pts.map(p => p.lowest ? 3 : 1), pointRadius: pts.map(p => p.lowest ? 7 : 5),
+                datalabels: {
+                    display: true, color: ctx => pts[ctx.dataIndex].high ? '#c62828' : '#0d47a1',
+                    backgroundColor: 'rgba(255,255,255,0.85)', borderRadius: 4, padding: 3,
+                    font: { size: 10, weight: 'bold' }, align: ctx => pts[ctx.dataIndex].high ? 'top' : 'bottom',
+                    formatter: v => new Date(v.x).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + '\n' + displayTideHeight(v.y, 1)
+                }
+            }] },
+            plugins: [makeRiskLinePlugin()],
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                layout: { padding: { top: 30, bottom: 30, left: 5, right: 15 } },
+                onClick: (event, elements, chart) => selectNearestTideLabel(chart, event, pts),
+                scales: {
+                    x: { type: 'time', min: new Date(new Date().setHours(0,0,0,0)).getTime(), max: new Date(new Date().setHours(0,0,0,0) + 7*24*3600*1000).getTime(), time: { unit: 'day', displayFormats: { day: 'M/d (EEE)' } }, grid: { display: true, color: 'rgba(0,0,0,0.12)' } },
+                    y: { ...getRiskScaleBounds(pts), title: { display: true, text: tideUnit }, ticks: { callback: value => tideUnit === 'ft' ? (value * METERS_TO_FEET).toFixed(1) : Number(value).toFixed(1) } }
+                },
+                plugins: { legend: { display: false }, tooltip: { callbacks: {
+                    title: items => new Date(items[0].parsed.x).toLocaleString('en-GB', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                    label: item => (pts[item.dataIndex].high ? 'High ' : 'Low ') + displayTideHeight(item.parsed.y)
+                } } }
+            }
+        });
     }
 
     function changeDate(off) { currentDate.setDate(currentDate.getDate() + off); updateDateDisplay(); fetchTideData(); }
