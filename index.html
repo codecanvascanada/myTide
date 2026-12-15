@@ -218,11 +218,9 @@
                 <div class="tide-chart-actions" aria-label="Tide graph settings">
                     <button type="button" class="tide-control-btn active" id="unitFtBtn" onclick="setTideUnit('ft')">ft</button>
                     <button type="button" class="tide-control-btn" id="unitMBtn" onclick="setTideUnit('m')">m</button>
-                    <button type="button" class="tide-control-btn danger" id="setRiskBtn" onclick="setRiskThresholdManually()">Set danger level</button>
-                    <button type="button" class="tide-control-btn" id="clearRiskBtn" onclick="clearRiskThreshold()" style="display:none">Clear</button>
+                    <button type="button" class="tide-control-btn danger" id="setRiskBtn" onclick="setRiskThresholdManually()">S</button>
                 </div>
             </div>
-            <div id="riskThresholdNote" class="tide-threshold-note">Tap a high/low tide value on the graph to set your danger level.</div>
             <div id="currentInfo" class="info-box">Touch chart for details</div>
             <div class="date-controls">
                 <button class="nav-btn" onclick="changeDate(-1)">◀</button>
@@ -863,15 +861,7 @@
     function updateTideControls() {
         document.getElementById('unitFtBtn').classList.toggle('active', tideUnit === 'ft');
         document.getElementById('unitMBtn').classList.toggle('active', tideUnit === 'm');
-        const note = document.getElementById('riskThresholdNote');
-        const clearBtn = document.getElementById('clearRiskBtn');
-        if (riskThresholdMeters === null) {
-            note.textContent = 'Tap a high/low tide value on the graph to set your danger level.';
-            clearBtn.style.display = 'none';
-        } else {
-            note.textContent = `Danger level: ${displayTideHeight(riskThresholdMeters)} — levels below this line are marked as shallow-risk.`;
-            clearBtn.style.display = 'inline-block';
-        }
+
     }
     function setTideUnit(unit) {
         if (unit !== 'ft' && unit !== 'm') return;
@@ -897,13 +887,6 @@
         if (!Number.isFinite(value) || value < 0) { alert('Please enter a valid positive tide height.'); return; }
         setRiskThreshold(tideUnit === 'ft' ? value / METERS_TO_FEET : value);
     }
-    function clearRiskThreshold() {
-        riskThresholdMeters = null;
-        localStorage.removeItem('tide_risk_threshold_m');
-        updateTideControls();
-        if (lastDailyLineData.length) renderChart(lastDailyLineData, lastDailyPointData);
-        if (lastWeeklyPoints.length) renderWeeklyChart(lastWeeklyPoints);
-    }
     function getRiskScaleBounds(points) {
         const values = (points || []).map(p => Number(p.y)).filter(Number.isFinite);
         if (riskThresholdMeters !== null) values.push(riskThresholdMeters);
@@ -917,23 +900,18 @@
     }
 
     function makeRiskLinePlugin() {
-        return { id: 'riskThreshold', afterDatasetsDraw(chart) {
+        return { id: 'riskThreshold', beforeDatasetsDraw(chart) {
             if (riskThresholdMeters === null || !chart.scales.y || !chart.chartArea) return;
-            const y = chart.scales.y.getPixelForValue(riskThresholdMeters);
-            if (!Number.isFinite(y) || y < chart.chartArea.top || y > chart.chartArea.bottom) return;
-            const c = chart.ctx; c.save();
-            c.fillStyle = 'rgba(229,57,53,0.09)';
-            c.fillRect(chart.chartArea.left, y, chart.chartArea.right-chart.chartArea.left, chart.chartArea.bottom-y);
-            c.beginPath(); c.moveTo(chart.chartArea.left, y); c.lineTo(chart.chartArea.right, y);
-            c.strokeStyle = '#d32f2f'; c.lineWidth = 2.5; c.setLineDash([8,4]); c.stroke(); c.setLineDash([]);
-            const label = `DANGER ${displayTideHeight(riskThresholdMeters)}`;
-            c.font = 'bold 12px Arial'; c.textAlign = 'right';
-            const labelY = Math.max(chart.chartArea.top + 14, y - 7);
-            const labelWidth = c.measureText(label).width;
-            c.fillStyle = 'rgba(255,255,255,0.92)';
-            c.fillRect(chart.chartArea.right - labelWidth - 12, labelY - 12, labelWidth + 10, 16);
-            c.fillStyle = '#b71c1c';
-            c.fillText(label, chart.chartArea.right - 6, labelY);
+            const area = chart.chartArea;
+            const thresholdY = chart.scales.y.getPixelForValue(riskThresholdMeters);
+            if (!Number.isFinite(thresholdY) || thresholdY >= area.bottom) return;
+            // Shade only the chart region representing tide heights below the danger level.
+            const fillTop = Math.max(area.top, thresholdY);
+            if (fillTop >= area.bottom) return;
+            const c = chart.ctx;
+            c.save();
+            c.fillStyle = 'rgba(211, 47, 47, 0.12)';
+            c.fillRect(area.left, fillTop, area.right - area.left, area.bottom - fillTop);
             c.restore();
         }};
     }
@@ -1037,7 +1015,7 @@
                 },
                 onClick: (event, elements, chart) => selectNearestTideLabel(chart, event, pointData),
                 interaction: { mode: 'index', intersect: false },
-                scales: { x: { type: 'time', time: { unit: 'hour', displayFormats: { hour: 'H' } }, grid: { display: false } }, y: { ...getRiskScaleBounds(lineData.concat(pointData)), title: { display: window.innerWidth > 600, text: tideUnit }, ticks: { mirror: window.innerWidth <= 600, padding: window.innerWidth <= 600 ? 5 : 3, showLabelBackdrop: window.innerWidth <= 600, backdropColor: 'rgba(255,255,255,0.82)', callback: value => tideUnit === 'ft' ? (value * METERS_TO_FEET).toFixed(1) : Number(value).toFixed(1) } } },
+                scales: { x: { type: 'time', time: { unit: 'hour', displayFormats: { hour: 'H' } }, ticks: { minRotation: 0, maxRotation: 0, font: { style: 'normal' } }, grid: { display: false } }, y: { ...getRiskScaleBounds(lineData.concat(pointData)), title: { display: window.innerWidth > 600, text: tideUnit }, ticks: { mirror: window.innerWidth <= 600, padding: window.innerWidth <= 600 ? 5 : 3, showLabelBackdrop: window.innerWidth <= 600, backdropColor: 'rgba(255,255,255,0.82)', callback: value => tideUnit === 'ft' ? (value * METERS_TO_FEET).toFixed(1) : Number(value).toFixed(1) } } },
                 plugins: {
                     legend: { display: false },
                     tooltip: {
@@ -1046,7 +1024,8 @@
                             if (ctx.tooltip.opacity === 0) return;
                             const d = ctx.tooltip.dataPoints[0];
                             const t = new Date(d.parsed.x).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-                            infoBox.innerHTML = `Selected: <span style="color:#ff5722">${t}</span> &nbsp; Height: <span style="color:#0d47a1">${displayTideHeight(d.parsed.y)}</span>`;
+                            const infoColor = riskThresholdMeters !== null && d.parsed.y < riskThresholdMeters ? '#c62828' : '#000000';
+                            infoBox.innerHTML = `Selected: <span style="color:${infoColor}">${t}</span> &nbsp; Height: <span style="color:${infoColor}">${displayTideHeight(d.parsed.y)}</span>`;
                         }
                     }
                 }
@@ -1157,7 +1136,7 @@
                 layout: { padding: { top: 30, bottom: 30, left: 5, right: 15 } },
                 onClick: (event, elements, chart) => selectNearestTideLabel(chart, event, pts),
                 scales: {
-                    x: { type: 'time', min: new Date(new Date().setHours(0,0,0,0)).getTime(), max: new Date(new Date().setHours(0,0,0,0) + 7*24*3600*1000).getTime(), time: { unit: 'day', displayFormats: { day: 'M/d (EEE)' } }, grid: { display: true, color: 'rgba(0,0,0,0.12)' } },
+                    x: { type: 'time', min: new Date(new Date().setHours(0,0,0,0)).getTime(), max: new Date(new Date().setHours(0,0,0,0) + 7*24*3600*1000).getTime(), time: { unit: 'day', displayFormats: { day: 'M/d (EEE)' } }, ticks: { minRotation: 0, maxRotation: 0, font: { style: 'normal' } }, grid: { display: true, color: 'rgba(0,0,0,0.12)' } },
                     y: { ...getRiskScaleBounds(pts), title: { display: window.innerWidth > 600, text: tideUnit }, ticks: { mirror: window.innerWidth <= 600, padding: window.innerWidth <= 600 ? 5 : 3, showLabelBackdrop: window.innerWidth <= 600, backdropColor: 'rgba(255,255,255,0.82)', callback: value => tideUnit === 'ft' ? (value * METERS_TO_FEET).toFixed(1) : Number(value).toFixed(1) } }
                 },
                 plugins: { legend: { display: false }, tooltip: { callbacks: {
