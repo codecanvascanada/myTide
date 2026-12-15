@@ -89,6 +89,11 @@
         .info-box { background: #e3f2fd; color: #0d47a1; padding: 12px; text-align: center; border-radius: 8px; margin-bottom: 15px; font-weight: bold; font-size: 0.95rem; }
         .loading-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 50; border-radius: 16px; }
         canvas { width: 100% !important; height: 350px !important; }
+        /* Mobile: give the daily tide graph a wider, less vertically stretched feel */
+        @media (max-width: 600px) {
+            .card:has(#tideChart) { padding: 14px; }
+            #tideChart { height: 260px !important; }
+        }
 
         /* Weekly tide graph */
         .weekly-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -1022,9 +1027,17 @@
             plugins: [curTimePlugin, hoverPlugin, makeRiskLinePlugin()],
             options: {
                 responsive: true, maintainAspectRatio: false,
+                onResize: (chart, size) => {
+                    const compact = size.width <= 600;
+                    chart.options.scales.y.ticks.mirror = compact;
+                    chart.options.scales.y.ticks.padding = compact ? 5 : 3;
+                    chart.options.scales.y.ticks.showLabelBackdrop = compact;
+                    chart.options.scales.y.ticks.backdropColor = 'rgba(255,255,255,0.82)';
+                    chart.options.scales.y.title.display = !compact;
+                },
                 onClick: (event, elements, chart) => selectNearestTideLabel(chart, event, pointData),
                 interaction: { mode: 'index', intersect: false },
-                scales: { x: { type: 'time', time: { unit: 'hour', displayFormats: { hour: 'H' } }, grid: { display: false } }, y: { ...getRiskScaleBounds(lineData.concat(pointData)), title: { display: true, text: tideUnit }, ticks: { callback: value => tideUnit === 'ft' ? (value * METERS_TO_FEET).toFixed(1) : Number(value).toFixed(1) } } },
+                scales: { x: { type: 'time', time: { unit: 'hour', displayFormats: { hour: 'H' } }, grid: { display: false } }, y: { ...getRiskScaleBounds(lineData.concat(pointData)), title: { display: window.innerWidth > 600, text: tideUnit }, ticks: { mirror: window.innerWidth <= 600, padding: window.innerWidth <= 600 ? 5 : 3, showLabelBackdrop: window.innerWidth <= 600, backdropColor: 'rgba(255,255,255,0.82)', callback: value => tideUnit === 'ft' ? (value * METERS_TO_FEET).toFixed(1) : Number(value).toFixed(1) } } },
                 plugins: {
                     legend: { display: false },
                     tooltip: {
@@ -1133,11 +1146,19 @@
             plugins: [makeRiskLinePlugin()],
             options: {
                 responsive: true, maintainAspectRatio: false,
+                onResize: (chart, size) => {
+                    const compact = size.width <= 600;
+                    chart.options.scales.y.ticks.mirror = compact;
+                    chart.options.scales.y.ticks.padding = compact ? 5 : 3;
+                    chart.options.scales.y.ticks.showLabelBackdrop = compact;
+                    chart.options.scales.y.ticks.backdropColor = 'rgba(255,255,255,0.82)';
+                    chart.options.scales.y.title.display = !compact;
+                },
                 layout: { padding: { top: 30, bottom: 30, left: 5, right: 15 } },
                 onClick: (event, elements, chart) => selectNearestTideLabel(chart, event, pts),
                 scales: {
                     x: { type: 'time', min: new Date(new Date().setHours(0,0,0,0)).getTime(), max: new Date(new Date().setHours(0,0,0,0) + 7*24*3600*1000).getTime(), time: { unit: 'day', displayFormats: { day: 'M/d (EEE)' } }, grid: { display: true, color: 'rgba(0,0,0,0.12)' } },
-                    y: { ...getRiskScaleBounds(pts), title: { display: true, text: tideUnit }, ticks: { callback: value => tideUnit === 'ft' ? (value * METERS_TO_FEET).toFixed(1) : Number(value).toFixed(1) } }
+                    y: { ...getRiskScaleBounds(pts), title: { display: window.innerWidth > 600, text: tideUnit }, ticks: { mirror: window.innerWidth <= 600, padding: window.innerWidth <= 600 ? 5 : 3, showLabelBackdrop: window.innerWidth <= 600, backdropColor: 'rgba(255,255,255,0.82)', callback: value => tideUnit === 'ft' ? (value * METERS_TO_FEET).toFixed(1) : Number(value).toFixed(1) } }
                 },
                 plugins: { legend: { display: false }, tooltip: { callbacks: {
                     title: items => new Date(items[0].parsed.x).toLocaleString('en-GB', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
