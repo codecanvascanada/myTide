@@ -74,7 +74,7 @@
             .side-banner { display: block; position: fixed; top: 150px; width: 160px; z-index: 3000; }
             .side-banner.left { left: calc(50% - 700px); }
             .side-banner.right { right: calc(50% - 700px); }
-            .side-banner img { width: 160px; height: auto; display: block; border-radius: 16px; }
+            .side-banner a { display: block; margin-bottom: 16px; } .side-banner img { width: 160px; height: auto; display: block; border-radius: 16px; }
         }
 
         /* Layout */
@@ -210,8 +210,8 @@
 </nav>
 
 
-<a class="side-banner left" id="sideBannerLeft" href="#" target="_blank" rel="noopener"><img alt="Banner"></a>
-<a class="side-banner right" id="sideBannerRight" href="#" target="_blank" rel="noopener"><img alt="Banner"></a>
+<div class="side-banner left" id="sideBannerLeft"></div>
+<div class="side-banner right" id="sideBannerRight"></div>
 
 <div class="app-wrapper">
 
@@ -1125,19 +1125,17 @@
 </script>
 
 <script>
-fetch('banners.json').then(r=>r.json()).then(d=>{
+function renderBanners(d){
   [['left','sideBannerLeft'],['right','sideBannerRight']].forEach(([k,id])=>{
-    const b=(d[k]||[])[0], el=document.getElementById(id);
-    if(!b||!el){ if(el) el.style.display='none'; return; }
-    el.href=b.link||'#'; const img=el.querySelector('img'); img.src=b.image; img.alt=b.title||'Banner';
+    const el=document.getElementById(id); if(!el) return; el.innerHTML='';
+    (d[k]||[]).forEach(b=>{
+      const a=document.createElement('a'); a.href=b.link||'#'; a.target='_blank'; a.rel='noopener';
+      const img=document.createElement('img'); img.src=b.image.startsWith('http')?b.image:''+b.image; img.alt=b.title||'Banner';
+      a.appendChild(img); el.appendChild(a);
+    });
   });
-}).catch(()=>{
-  const d={left:[{image:'banners/left.svg',link:'https://www.youtube.com/',title:'YouTube'}],right:[{image:'banners/right.jpg',link:'https://www.youtube.com/',title:'YouTube'}]};
-  [['left','sideBannerLeft'],['right','sideBannerRight']].forEach(([k,id])=>{
-    const b=d[k][0], el=document.getElementById(id); if(!el) return;
-    el.href=b.link; const img=el.querySelector('img'); img.src=''+b.image; img.alt=b.title;
-  });
-});
+}
+fetch('banners.json').then(r=>r.json()).then(renderBanners).catch(()=>renderBanners({left:[{image:'banners/left.jpg',link:'https://www.facebook.com/marketplace/item/1860730341920654',title:'30 ft Sailboat For Sale'}],right:[{image:'banners/right.jpg',link:'https://www.youtube.com/',title:'YouTube'},{image:'banners/right2.jpeg',link:'https://www.youtube.com/',title:'YouTube'}]}));
 </script>
 </body>
 </html>
