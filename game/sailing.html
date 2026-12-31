@@ -674,8 +674,9 @@
   /* ===== Minimal HUD: one slim number strip, coach subtitle, options ===== */
   #hud {
     top: calc(6px + env(safe-area-inset-top, 0px)); left: 6px;
-    width: fit-content; max-width: calc(100vw - 104px); height: 30px;
-    padding: 0 11px; gap: 9px; border-radius: 999px;
+    width: fit-content; max-width: calc(100vw - 104px);
+    height: auto; min-height: 30px; flex-wrap: wrap; row-gap: 1px;
+    padding: 2px 11px; gap: 9px; border-radius: 15px; overflow: visible;
     background: rgba(4, 28, 46, .55);
   }
   #hud .num { display: inline-flex; align-items: baseline; gap: 3px; flex: none;
@@ -691,7 +692,17 @@
     background: rgba(190,60,40,.35); border: 1px solid rgba(255,140,110,.55);
     padding: 1px 7px; border-radius: 999px; }
   #nogoTag.on { display: inline-block; }
-  @media (max-width: 420px) { #hud .pctNum { display: none; } #hud { gap: 7px; padding: 0 9px; } }
+  @media (max-width: 420px) {
+    #hud { gap: 7px; padding: 2px 9px; }
+    #hud .num { font-size: 12px; }
+    #hud .num.speed b { font-size: 14.5px; }
+  }
+  @media (max-width: 340px) {
+    #hud { gap: 5px; padding: 2px 8px; }
+    #hud .num { font-size: 11.5px; }
+    #hud .num i { font-size: 8.5px; }
+    #hud .num.speed b { font-size: 13.5px; }
+  }
 
   /* extra numbers, only when 정보 표시 = 자세히 */
   #detailStrip {
@@ -707,7 +718,9 @@
   #detailStrip .sep { color: #6f9dbd; }
   #detailStrip .trimItem { display: inline-flex; align-items: center; gap: 4px; }
   #detailStrip .trimItem i { font-style: normal; font-size: 9.5px; font-weight: 800; color: #9fd0ee; }
-  #detailStrip .v small { color: #b9d9ec; font-weight: 600; font-size: 10.5px; }
+  #detailStrip .v small, #detailStrip .trimItem small { color: #b9d9ec; font-weight: 600; font-size: 10.5px; }
+  #detailStrip > * { flex: none; }
+  #detailStrip #pctVal { font-size: 11.5px; }
   #pointLabel { font-size: 11.5px; margin: 0; }
   #pointLabel .tack { color: #ffd98a; }
 
@@ -715,8 +728,8 @@
   body.infoDetail #markChip { top: calc(96px + env(safe-area-inset-top, 0px)); }
   #markChip.off { display: none; }
 
-  /* coach: text-only subtitle (no capsule/background), centred just
-     above the control dock (this is the "도움말" AJ meant: the coach) */
+  /* coach: text-only line (no capsule/background); final placement
+     (left-aligned under the info display) is set at the end of this sheet */
   #coachLine {
     position: absolute; z-index: 4; left: 50%; right: auto; top: auto;
     transform: translateX(-50%);
@@ -741,10 +754,12 @@
   #coachLine .who { display: inline; margin-right: 6px; font-size: 9.5px;
     font-weight: 900; letter-spacing: .5px; color: #ffd98a; }
   body.coachOff #coachLine { display: none; }
+  /* tack/gybe loss pill: sits just above the control dock
+     (the coach line that used to fill the gap moved to the top-left) */
   #tackFlash {
     position: absolute; z-index: 3; left: 50%; top: auto; margin: 0;
     transform: translateX(-50%);
-    bottom: calc(var(--dock-h, 200px) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 42px);
+    bottom: calc(var(--dock-h, 200px) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 4px);
     width: max-content; max-width: 94vw;
     padding: 3px 12px; border-radius: 999px; font-size: 11.5px; white-space: nowrap;
     background: rgba(4, 28, 46, .55); pointer-events: none;
@@ -809,6 +824,10 @@
     padding: 5px 9px; background: rgba(124,196,242,.10); color: #b9d9ec;
   }
   .optSeg button.on { background: rgba(255,176,58,.9); color: #2a1503; }
+  .optRow.camRow { flex-wrap: wrap; }
+  #camSeg { flex: 1 1 100%; }
+  #camSeg button { flex: 1 1 0; min-height: 32px; padding: 6px 2px; }
+  #camSeg button + button { border-left: 1px solid rgba(160,210,240,.25); }
   .bgmSegWrap { padding: 2px 4px 9px; transition: opacity .2s ease; }
   .bgmSegWrap.dim { opacity: .45; }
   #bgmSeg { display: flex; width: 100%; }
@@ -852,8 +871,254 @@
   body[data-lang="de"] .optSeg button, body[data-lang="es"] .optSeg button { padding: 5px 7px; }
   body[data-lang="ja"] .startTitleWrap h1 { font-size: clamp(24px, 6.2vw, 52px); }
   body[data-lang="de"] .statusPill, body[data-lang="es"] .statusPill { font-size: 9.5px; }
-  @media (max-width: 430px) {
-    body[data-lang="de"] #hud .heelNum, body[data-lang="es"] #hud .heelNum { display: none; }
+
+  /* ===== 5-level mark course: unlock banner ===== */
+  #unlockBanner {
+    display: none; margin: 0 0 12px; padding: 10px 13px; border-radius: 13px;
+    font-size: 14px; font-weight: 800; line-height: 1.5; color: #ffe9bd;
+    background: rgba(255,176,58,.16); border: 1px solid rgba(255,176,58,.5);
+  }
+  #unlockBanner.on { display: block; }
+  #unlockBanner.needB { color: #dff1fc; background: rgba(124,196,242,.13);
+    border-color: rgba(124,196,242,.45); }
+  /* finish verdict: success / failure, right at the top of the popup */
+  #finVerdict { display: none; text-align: center; margin: 0 0 10px; }
+  #finVerdict.on { display: block; }
+  #finVerdict span { display: inline-block; padding: 6px 24px; border-radius: 999px;
+    font-size: 19px; font-weight: 900; letter-spacing: .04em; }
+  #finVerdict.pass span { color: #123d1e; background: linear-gradient(180deg, #8fe3a8, #3fbf72);
+    box-shadow: 0 6px 18px rgba(63,191,114,.45); }
+  #finVerdict.fail span { color: #ffe3de; background: rgba(226,59,48,.28);
+    border: 1px solid rgba(255,150,135,.65); }
+  /* 뿅: the finish popup scales up with a little overshoot */
+  @keyframes finPop {
+    0% { transform: scale(.55); opacity: 0; }
+    55% { transform: scale(1.05); opacity: 1; }
+    75% { transform: scale(.985); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  #finishOverlay .card.popIn { animation: finPop .48s cubic-bezier(.2,1.4,.36,1) both; }
+  @media (prefers-reduced-motion: reduce) {
+    #finishOverlay .card.popIn { animation: none; }
+  }
+  #mapLegend .routeSwatch { width: 22px; height: 4px; border-radius: 2px;
+    background: #ff7a1a; box-shadow: 0 0 0 1.5px rgba(255,255,255,.65); vertical-align: middle; }
+  #passTag { color: #ffd98a; font-weight: 800; }
+  /* ===== completion certificate (Level 5, S grade) ===== */
+  #certCard {
+    margin: 2px 0 14px; padding: 16px 18px 14px; border-radius: 14px; color: #4a3a20;
+    background: linear-gradient(160deg, #fdf6e3, #f6e8c8);
+    border: 2px solid #c9a24b; box-shadow: inset 0 0 0 4px #fdf6e3, inset 0 0 0 5.5px #c9a24b,
+      0 10px 28px rgba(0,0,0,.35);
+  }
+  #certCard[hidden] { display: none; }
+  .certTop { display: flex; align-items: center; gap: 14px; }
+  .certText { flex: 1 1 auto; min-width: 0; text-align: center; }
+  .certTitle { font-size: 21px; font-weight: 900; letter-spacing: .14em; color: #5a3d0c; }
+  .certRule { width: 64px; height: 2px; margin: 8px auto; border-radius: 1px;
+    background: linear-gradient(90deg, rgba(201,162,75,0), #c9a24b, rgba(201,162,75,0)); }
+  .certBody { font-size: 13.5px; line-height: 1.6; font-weight: 600; }
+  .certMeta { margin-top: 8px; font-size: 12.5px; font-weight: 800; color: #8a6a24;
+    font-variant-numeric: tabular-nums; }
+  .certSeal {
+    flex: none; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center;
+    text-align: center; color: #fff8e6; transform: rotate(-8deg);
+    background: radial-gradient(circle at 35% 30%, #f2cd72, #c99327 62%, #9a6f14);
+    border: 2px dashed rgba(255,248,230,.85);
+    box-shadow: 0 6px 16px rgba(122,84,10,.45), inset 0 -4px 10px rgba(90,58,4,.5);
+  }
+  .certSeal .sealS { font-size: 30px; font-weight: 900; line-height: 1; }
+  .certSeal .sealSub { font-size: 9px; font-weight: 900; letter-spacing: .12em; margin-top: 2px; }
+  #certDownload {
+    width: 100%; margin-top: 12px; min-height: 44px; border-radius: 12px; cursor: pointer;
+    font-family: inherit; font-size: 14.5px; font-weight: 800;
+    background: linear-gradient(180deg, #8a6a24, #6e5216); color: #fff8e6; border: 0;
+    box-shadow: 0 5px 14px rgba(110,82,22,.4);
+  }
+  #certDownload:active { transform: translateY(1px); }
+  @media (max-width: 640px) {
+    .certTitle { font-size: 18px; }
+    .certSeal { width: 62px; height: 62px; }
+    .certSeal .sealS { font-size: 24px; }
+    .certBody { font-size: 12.5px; }
+  }
+
+  /* ===== popup layering: corner buttons stay BEHIND every popup =====
+     In game the ⚙ / ? buttons sit under the finish, map and help
+     overlays (z 5-6) and under the options backdrop. On the title
+     screen they rise above the start overlay so ? stays tappable,
+     but still below the help popup itself. */
+  #cornerBtns { z-index: 4; }
+  body.atStart #cornerBtns { z-index: 6; }
+  #helpOverlay { z-index: 9; }
+  #errBox { z-index: 12; }
+
+  /* ===== options: a centred popup with a dim backdrop ===== */
+  #optionsBackdrop {
+    position: absolute; inset: 0; z-index: 7;
+    background: rgba(3, 20, 36, .48);
+  }
+  #optionsBackdrop.hidden { display: none; }
+  body.atStart #optionsBackdrop { display: none; }
+  #optionsPanel {
+    z-index: 8; left: 50%; right: auto; top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(336px, calc(100vw - 24px));
+    max-height: calc(100dvh - 28px - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    padding: 14px 16px 10px; border-radius: 20px;
+    background: rgba(4, 28, 46, .93);
+    border: 1px solid rgba(160, 210, 240, .28);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, .55);
+  }
+  @media (max-height: 520px) {
+    #optionsPanel { top: 50%; }
+  }
+
+  /* ===== help popup: nav pinned inside the card on every phone =====
+     The overlay grid column is clamped so the card can never grow
+     wider than the screen, the card is a column flex with the pages
+     scrolling internally, and Back / dots / Next share the row by
+     shrinking instead of pushing Next off the edge. */
+  .overlay { grid-template-columns: minmax(0, 1fr); }
+  .card { min-width: 0; }
+  #helpCard {
+    width: min(440px, 100%); display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  #helpHead, #helpNav { flex: none; }
+  #helpViewport {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  }
+  #helpNav { gap: 8px; }
+  .helpNavBtn {
+    flex: 0 1 auto; min-width: 0; white-space: nowrap;
+    padding: 9px 14px;
+  }
+  #helpDots {
+    flex: 1 1 auto; min-width: 0; flex-wrap: wrap;
+    justify-content: center; gap: 6px;
+  }
+  @media (max-width: 640px) {
+    #helpCard { padding: 15px 16px 12px; }
+    .helpPage { min-height: 0; }
+    .helpNavBtn { font-size: 13.5px; padding: 8px 11px; min-height: 42px; }
+    #helpDots { gap: 5px; }
+    #helpDots button { width: 8px; height: 8px; }
+  }
+
+  /* ===== language picker: 6 languages, 3 across x 2 rows ===== */
+  .langRow {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px; width: 100%;
+  }
+  .langBtn {
+    width: 100%; min-width: 0; padding: 7px 4px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .langRow.inOptions { padding: 2px 2px 10px; }
+  .langRow.inOptions .langBtn { padding: 5px 4px; }
+
+  /* ===== coach: left-aligned, at the bottom of the top-left stack =====
+     Stack order: info display (simple, plus detailed strip when on),
+     then the mark chip right under it, then the coach line last.
+     Coach name on its own line, message on the next line. */
+  #topLeftStack {
+    position: absolute; z-index: 4;
+    top: calc(6px + env(safe-area-inset-top, 0px)); left: 6px;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+    width: max-content; max-width: min(560px, calc(100vw - 104px));
+    pointer-events: none;
+  }
+  #topLeftStack > * {
+    position: relative; top: auto; left: auto; right: auto; bottom: auto;
+    transform: none; max-width: 100%;
+  }
+  #topLeftStack #markChip { top: auto; }
+  #coachLine {
+    width: auto; max-width: 100%; margin: 0;
+    padding: 1px 2px 0 11px; text-align: left;
+  }
+  #coachLine .who { display: block; margin: 0 0 1px; }
+  #coachText { display: block; }
+
+  /* ===== pinned popup close buttons + zoomable / pannable big map =====
+     Options: the title + ✕ header stays fixed at the top-right of the
+     popup while the option rows scroll underneath it.
+     Big map: the long description is gone (one short paused/drag line),
+     the ✕ is fixed at the card's top-right, and the chart opens
+     enlarged by 70% (never the whole bay) with drag panning and
+     + / − buttons zooming between +70% and +100%. */
+  #optionsPanel { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+  #optionsPanel.hidden { display: none; }
+  #optHead {
+    flex: none; margin: 0; padding: 12px 12px 9px 16px;
+    border-bottom: 1px solid rgba(160,210,240,.16);
+    background: rgba(4,28,46,.96);
+  }
+  #optClose { width: 36px; height: 36px; font-size: 15px; }
+  #optScroll {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto;
+    padding: 2px 16px 10px; overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  #mapCard {
+    display: flex; flex-direction: column; overflow: hidden;
+    padding: 12px 14px 12px;
+  }
+  #mapHead {
+    flex: none; align-items: center; flex-wrap: nowrap;
+    gap: 10px; margin: 0; padding-left: 4px;
+  }
+  #mapHead h1 { flex: none; }
+  #mapPauseNote {
+    flex: 1 1 auto; min-width: 0; text-align: right;
+    font-size: 12px; line-height: 1.35;
+  }
+  .popupClose {
+    flex: none; width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
+    border: 1px solid rgba(190,225,250,.45); background: rgba(124,196,242,.14);
+    color: #fff; font-size: 15px; font-weight: 800; font-family: inherit;
+    display: grid; place-items: center; padding: 0;
+  }
+  .popupClose:active { background: rgba(124,196,242,.30); }
+  #mapViewport {
+    position: relative; flex: none; margin: 8px auto 0;
+    width: min(100%, calc((100dvh - 168px) * 560 / 520));
+  }
+  #fullMap {
+    width: 100%; margin: 0; touch-action: none; cursor: grab;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  #fullMap.panning { cursor: grabbing; }
+  #mapZoomCtl {
+    position: absolute; right: 10px; bottom: 10px; z-index: 2;
+    display: flex; flex-direction: column; align-items: stretch;
+    border-radius: 999px; overflow: hidden;
+    background: rgba(4,28,46,.78); border: 1px solid rgba(190,225,250,.45);
+    box-shadow: 0 8px 22px rgba(0,0,0,.38);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  }
+  #mapZoomCtl button {
+    width: 46px; height: 44px; border: 0; padding: 0; cursor: pointer;
+    background: none; color: #fff; font-family: inherit;
+    font-size: 24px; font-weight: 800; line-height: 1;
+    display: grid; place-items: center;
+  }
+  #mapZoomCtl button:active:not(:disabled) { background: rgba(124,196,242,.28); }
+  #mapZoomCtl button:disabled { opacity: .32; cursor: default; }
+  #mapZoomPct {
+    padding: 3px 0; text-align: center; font-size: 12px; font-weight: 900;
+    color: #ffd98a; font-variant-numeric: tabular-nums;
+    border-top: 1px solid rgba(190,225,250,.25);
+    border-bottom: 1px solid rgba(190,225,250,.25);
+  }
+  #mapLegend { flex: none; margin: 10px 2px 0; }
+  @media (max-width: 640px) {
+    #mapCard { padding: 10px 12px 10px; }
+    #mapHead h1 { font-size: 18px; }
+    #mapPauseNote { font-size: 11.5px; }
+    .popupClose { width: 36px; height: 36px; }
+    #mapZoomCtl button { width: 44px; height: 42px; }
   }
 </style>
 </head>
@@ -862,18 +1127,18 @@
 <canvas id="lensFlare" aria-hidden="true"></canvas>
 <div id="errBox" hidden></div>
 
+<div id="topLeftStack">
 <div id="hud" class="glass" aria-label="Sailing numbers" data-i18n-aria="hudAria">
   <span class="num speed"><b id="speedVal">0.0</b><i>kn</i></span>
   <span class="num"><i data-i18n="wind">Wind</i><b id="windVal">11kn</b><b id="twaVal">52°</b></span>
-  <span class="num"><i>VMG</i><b id="vmgVal">--</b></span>
   <span class="num heelNum"><i data-i18n="heel">Heel</i><b id="heelVal">0°</b></span>
-  <span class="num pctNum"><i data-i18n="target">Target</i><b id="pctVal">--%</b></span>
   <span id="nogoTag" data-i18n="nogo">No-go</span>
 </div>
 
 <div id="detailStrip" class="glass" aria-label="Detailed sailing info" data-i18n-aria="detailAria">
   <span id="pointLabel">Close-hauled</span><span class="sep">·</span>
-  <span id="targetKn">Target --kn</span><span class="sep">·</span>
+  <span class="trimItem"><i>VMG</i><span class="v" id="vmgVal">--</span><small>kn</small></span><span class="sep">·</span>
+  <span class="trimItem"><i data-i18n="target">Target</i><b id="pctVal">--%</b><span class="v" id="targetKn">(--kn)</span></span><span class="sep">·</span>
   <span id="timeVal">0:00</span><span class="sep">·</span>
   <span id="distVal">0m sailed</span><span class="sep">·</span>
   <span class="trimItem"><i data-i18n="jibShort">Jib</i><span class="trimDot" id="trimJibDot"></span><span class="v" id="trimJibVal">--</span></span>
@@ -885,8 +1150,12 @@
   <span id="markName">Mark 1</span>
   <span class="arrow" id="markArrow">↑</span>
   <span id="markDist">130m</span>
+  <span id="passTag"></span>
   <span class="dim" id="markVmg"></span>
   <span id="progressDots"></span>
+</div>
+
+<div id="coachLine"><span class="who" data-i18n="coachWho">Granny Coach</span><span id="coachText">Match your trim to the green marks.</span></div>
 </div>
 
 <div id="compassWrap">
@@ -906,14 +1175,16 @@
   <button type="button" id="helpBtn" title="Help" data-i18n-title="help" aria-label="Open help" data-i18n-aria="helpOpen">?</button>
 </div>
 
+<div id="optionsBackdrop" class="hidden"></div>
 <div id="optionsPanel" class="glass hidden" role="dialog" aria-label="Options" data-i18n-aria="options">
   <div id="optHead"><h2 data-i18n="options">Options</h2>
     <button type="button" id="optClose" aria-label="Close options menu" data-i18n-aria="optionsClose">✕</button></div>
+  <div id="optScroll">
   <button type="button" class="optRow" id="reportBtn"><span data-i18n="report">Report card</span><span class="chev">›</span></button>
   <button type="button" class="optRow" id="mapBtn"><span data-i18n="mapBig">Big map</span><span class="chev">›</span></button>
-  <div class="optRow"><span data-i18n="camera">Camera</span>
+  <div class="optRow camRow"><span data-i18n="camera">Camera</span>
     <span class="optSeg" id="camSeg">
-      <button type="button" data-cam="0" class="on" data-i18n="camChase">Chase</button><button type="button" data-cam="1" data-i18n="camSide">Side</button><button type="button" data-cam="2" data-i18n="camTop">Top</button>
+      <button type="button" data-cam="0" class="on" data-i18n="camChase">Chase</button><button type="button" data-cam="1" data-i18n="camSide">Side</button><button type="button" data-cam="2" data-i18n="camTop">Top</button><button type="button" data-cam="3" data-i18n="camDynamic">Dynamic</button>
     </span></div>
   <button type="button" class="optRow" id="soundBtn" aria-label="Turn sound off" aria-pressed="true"><span data-i18n="sound">Sound</span><span class="optState" id="soundState">On</span></button>
   <button type="button" class="optRow" id="bgmBtn" aria-label="Turn background music off" aria-pressed="true"><span data-i18n="bgm">Background music</span><span class="optState" id="bgmState">On</span></button>
@@ -930,9 +1201,9 @@
   <div class="langRow inOptions" role="group" aria-label="Language"></div>
   <button type="button" class="optRow" id="optHelp"><span data-i18n="help">Help</span><span class="chev">›</span></button>
   <button type="button" class="optRow" id="resetBtn"><span data-i18n="restart">Start over</span><span class="chev">›</span></button>
+  </div>
 </div>
 
-<div id="coachLine"><span class="who" data-i18n="coachWho">Granny Coach</span><span id="coachText">Match your trim to the green marks.</span></div>
 <div id="tackFlash"></div>
 
 <div id="toast"></div>
@@ -1070,9 +1341,23 @@
 
 <div class="overlay hidden" id="finishOverlay" role="dialog" aria-label="Sailing report card" data-i18n-aria="finishAria">
   <div class="card glass">
+    <div id="finVerdict" role="status"><span></span></div>
     <h1 id="finTitle">Course finished!</h1>
     <p class="lead" id="finLead">You tacked up to the windward mark and came back on a reach and a run.</p>
+    <div id="unlockBanner" role="status"></div>
     <div id="gradeRow"><div id="finGrade">A</div><div id="finComment"></div></div>
+    <div id="certCard" hidden>
+      <div class="certTop">
+        <div class="certText">
+          <div class="certTitle" data-i18n="certTitle">Certificate of Completion</div>
+          <div class="certRule"></div>
+          <div class="certBody" id="certBody"></div>
+          <div class="certMeta" id="certMeta"></div>
+        </div>
+        <div class="certSeal" aria-hidden="true"><div><div class="sealS">S</div><div class="sealSub" data-i18n="certSeal">S GRADE</div></div></div>
+      </div>
+      <button type="button" id="certDownload" data-i18n="certDownload">Download certificate (PNG)</button>
+    </div>
     <div id="finishStats">
       <div class="stat"><div class="v" id="finTime">0:00</div><div class="k" id="finTimeK">Elapsed time</div></div>
       <div class="stat"><div class="v" id="finAvgPct">--%</div><div class="k" data-i18n="finAvgPctK">Average target speed</div></div>
@@ -1089,8 +1374,9 @@
       <canvas id="pctChart" width="760" height="236"></canvas>
     </div>
     <div class="btnRow">
-      <button class="btn primary" id="againCourse">Sail course again</button>
-      <button class="btn ghost" id="againFree">Free sailing</button>
+      <button class="btn primary" id="nextLevelBtn" hidden>Next level</button>
+      <button class="btn ghost" id="againCourse">Sail course again</button>
+      <button class="btn ghost" id="endBtn">End</button>
     </div>
   </div>
 </div>
@@ -1099,19 +1385,24 @@
   <div class="card glass" id="mapCard">
     <div id="mapHead">
       <h1 data-i18n="mapTitle">Sailing map</h1>
-      <span id="mapPauseNote" data-i18n="mapPause">⏸ The boat is paused while you look at the map</span>
+      <span id="mapPauseNote" data-i18n="mapPause">⏸ Paused · drag to pan</span>
+      <button type="button" id="mapClose" class="popupClose" aria-label="Close and keep sailing" data-i18n-aria="mapClose">✕</button>
     </div>
-    <p id="mapSub" data-i18n="mapSub">The wind blows from the north and the darker ellipses are gusts.</p>
-    <canvas id="fullMap" width="560" height="520"></canvas>
+    <div id="mapViewport">
+      <canvas id="fullMap" width="560" height="520"></canvas>
+      <div id="mapZoomCtl" role="group" aria-label="Map zoom" data-i18n-aria="mapZoom">
+        <button type="button" id="mapZoomIn" aria-label="Zoom map in (up to 100%)" data-i18n-aria="mapZoomIn">+</button>
+        <span id="mapZoomPct" aria-live="polite">70%</span>
+        <button type="button" id="mapZoomOut" aria-label="Zoom map out (down to 70%)" data-i18n-aria="mapZoomOut" disabled>−</button>
+      </div>
+    </div>
     <div id="mapLegend">
       <span><i style="background:#fff"></i><span data-i18n="legendBoat">My boat</span></span>
       <span><i style="background:#ff7a1a"></i><span data-i18n="legendMark">Mark</span></span>
+      <span><i class="routeSwatch"></i><span data-i18n="legendRoute">Course route</span></span>
       <span><i style="background:#4d7d4a"></i><span data-i18n="legendIsland">Island</span></span>
       <span><i style="background:#8a9299"></i><span data-i18n="legendRock">Rock</span></span>
       <span><i style="background:#d9c08a"></i><span data-i18n="legendShore">Shore · shallow water</span></span>
-    </div>
-    <div class="btnRow">
-      <button class="btn primary" id="mapClose" data-i18n="mapClose">Close and keep sailing</button>
     </div>
   </div>
 </div>
@@ -1141,8 +1432,8 @@ en: {
   options:"Options", optionsOpen:"Open options menu", optionsClose:"Close options menu",
   help:"Help", helpOpen:"Open help", helpCloseAria:"Close help",
   report:"Report card", mapBig:"Big map", camera:"Camera",
-  camChase:"Chase", camSide:"Side", camTop:"Top",
-  camName0:"Chase cam", camName1:"Side cam", camName2:"Top cam", camToast:"Camera · {name}",
+  camChase:"Chase", camSide:"Side", camTop:"Top", camDynamic:"Dynamic",
+  camName0:"Chase cam", camName1:"Side cam", camName2:"Top cam", camName3:"Dynamic cam", camToast:"Camera · {name}",
   sound:"Sound", coachCaption:"Granny coach captions", coachVoice:"Coach voice",
   bgm:"Background music", bgmTrack:"Music track",
   bgm1:"1 · Calm Sea", bgm2:"2 · Breezy Sail",
@@ -1173,10 +1464,10 @@ en: {
   finDistK:"Distance sailed", finTopK:"Top speed", finScoreK:"Overall score",
   chartTitle:"Target speed % over time (green dashed 95% · yellow dashed 85%)",
   mapTitle:"Sailing map", mapAria:"Sailing map",
-  mapPause:"⏸ The boat is paused while you look at the map",
+  mapPause:"⏸ Paused · drag to pan",
   mapSub:"The wind blows from the north and the darker ellipses are gusts — they travel south, so get ready early. The dashed lines are the laylines to the next mark (upwind ±45°) — tack before you cross one and you can fetch the mark in one board. Shores, islands and rocks slow you down, so keep clear.",
   legendBoat:"My boat", legendMark:"Mark", legendIsland:"Island", legendRock:"Rock",
-  legendShore:"Shore · shallow water", mapClose:"Close and keep sailing",
+  legendShore:"Shore · shallow water", mapClose:"Close and keep sailing", mapZoom:"Map zoom", mapZoomIn:"Zoom map in (up to 100%)", mapZoomOut:"Zoom map out (down to 70%)",
   tackToast:"Tacking!", gybeToast:"Gybing!", shallowToast:"⚠ Shallow water!",
   markPassed:"Mark {n} rounded!", errPrefix:"Something went wrong opening the view: ",
   errUnknown:"unknown error", loadFail:"Could not load the 3D view.",
@@ -1186,7 +1477,7 @@ en: {
   pointCloseReach:"Close reach", pointBeam:"Beam reach", pointBroad:"Broad reach",
   pointRun:"Running", portTack:"port tack", stbdTack:"starboard tack",
   backed:"Backed", blanket:"Blanketed", points:"{n} pts",
-  targetKn:"Target {v}kn", targetKnNone:"Target --kn", distSailed:"{m}m sailed",
+  targetKn:"({v}kn)", targetKnNone:"(--kn)", distSailed:"{m}m sailed",
   center:"center", port:"port", stbd:"stbd", boom:"Boom", boomCenter:"Boom centered",
   tightSuffix:" tight",
   ropeEased:"Fully eased", ropeEasing:"Easing…", ropeHauled:"Hauled tight", ropeHauling:"Hauling…",
@@ -1194,6 +1485,7 @@ en: {
   status_backed:"Backed", status_blanket:"Blanketed", status_nogo:"No-go zone",
   chartEmpty:"Not much record yet — sail a little longer",
   finTitleFinish:"Course finished! Report card", finTitleReport:"Sailing report card",
+  finSuccess:"\u2713 Success!", finFail:"\u2715 Failed",
   finLeadFinish:"You tacked up to the windward mark and came back on a reach and a run.",
   finLeadCourse:"Your course sailing so far. Close this to keep sailing.",
   finLeadFree:"Your free sailing so far. Close this to keep sailing.",
@@ -1247,9 +1539,9 @@ ko: {
   options:"옵션", optionsOpen:"옵션 메뉴 열기", optionsClose:"옵션 메뉴 닫기",
   help:"도움말", helpOpen:"도움말 열기", helpCloseAria:"도움말 닫기",
   report:"성적표", mapBig:"지도 크게 보기", camera:"카메라",
-  camChase:"추적", camSide:"옆", camTop:"위",
-  camName0:"추격캠", camName1:"옆캠", camName2:"위캠", camToast:"카메라 · {name}",
-  sound:"소리", coachCaption:"할멈 코치 자막", coachVoice:"코치 음성",
+  camChase:"추적", camSide:"옆", camTop:"위", camDynamic:"다이나믹",
+  camName0:"추격캠", camName1:"옆캠", camName2:"위캠", camName3:"다이나믹캠", camToast:"카메라 · {name}",
+  sound:"소리", coachCaption:"코치 자막", coachVoice:"코치 음성",
   bgm:"배경음악", bgmTrack:"곡 선택",
   bgm1:"1 · 잔잔한 바다", bgm2:"2 · 산들바람 항해",
   bgmOnAria:"배경음악 켜기", bgmOffAria:"배경음악 끄기",
@@ -1258,7 +1550,7 @@ ko: {
   soundOnAria:"소리 켜기", soundOffAria:"소리 끄기",
   coachOnAria:"코치 자막 켜기", coachOffAria:"코치 자막 끄기",
   voiceOnAria:"코치 음성 켜기", voiceOffAria:"코치 음성 끄기",
-  coachWho:"할멈 코치",
+  coachWho:"코치",
   portJib:"좌현 집", stbdJib:"우현 집",
   ropePortAria:"좌현 집시트 밧줄 — 잡아 아래로 당기면 좌현 시트가 당겨져 집세일이 좌현으로 넘어와 바짝 붙고, 위로 밀면 풀립니다. 놓으면 그 자리에 묶입니다. 여러 번 나눠 당겨도 이어서 당겨져요",
   ropeStbdAria:"우현 집시트 밧줄 — 잡아 아래로 당기면 우현 시트가 당겨져 집세일이 우현으로 넘어와 바짝 붙고, 위로 밀면 풀립니다. 놓으면 그 자리에 묶입니다. 여러 번 나눠 당겨도 이어서 당겨져요",
@@ -1272,34 +1564,35 @@ ko: {
   title:"세일링 시뮬레이터",
   subtitle:"바람을 읽고 세일을 다듬어<br>마크를 돌아오는 항해",
   startCourse:"마크 코스 시작", startFree:"자유 항해",
-  startHint:"조작법은 오른쪽 위 ? 도움말에서 카드로 넘겨봐유",
+  startHint:"조작법은 오른쪽 위 ? 도움말 카드에서 확인하세요",
   helpTitle:"도움말", helpPrev:"◀ 이전", helpNext:"다음 ▶", helpCloseBtn:"닫기",
   helpCardAria:"{n}번째 도움말 카드", finishAria:"세일링 성적표",
   finAvgPctK:"평균 목표 속도", finNogoK:"노고존 체류",
   finDistK:"항해 거리", finTopK:"최고 속도", finScoreK:"종합 점수",
   chartTitle:"목표 속도 % 추이 (초록 점선 95% · 노랑 점선 85%)",
   mapTitle:"항해 지도", mapAria:"항해 지도",
-  mapPause:"⏸ 지도를 보는 동안 배는 멈춰 있어요",
+  mapPause:"⏸ 일시정지 · 드래그해 이동",
   mapSub:"바람은 북쪽에서 불고, 짙어진 타원이 거스트예요 — 남쪽으로 내려오니 미리 대비하세요. 점선은 다음 마크의 레이라인(맞바람 ±45°)이에요 — 이 선을 넘기기 전에 택킹하면 마크까지 한 번에 닿아요. 해안·섬·암초에 닿으면 배가 느려지니 피해 가세요.",
   legendBoat:"내 배", legendMark:"마크", legendIsland:"섬", legendRock:"암초",
-  legendShore:"해안 · 얕은 물", mapClose:"닫고 항해 계속",
+  legendShore:"해안 · 얕은 물", mapClose:"닫고 항해 계속", mapZoom:"지도 확대·축소", mapZoomIn:"지도 확대 (최대 100%)", mapZoomOut:"지도 축소 (최소 70%)",
   tackToast:"택킹!", gybeToast:"자이빙!", shallowToast:"⚠ 얕은 물!",
-  markPassed:"{n}번 마크 통과!", errPrefix:"화면을 여는 중 문제가 생겼어유: ",
-  errUnknown:"알 수 없는 오류", loadFail:"3D 화면을 불러오지 못했어유.",
+  markPassed:"{n}번 마크 통과!", errPrefix:"화면을 여는 중 문제가 생겼습니다: ",
+  errUnknown:"알 수 없는 오류", loadFail:"3D 화면을 불러오지 못했습니다.",
   compassN:"북", compassE:"동", compassS:"남", compassW:"서",
   gustLabel:"거스트", northWind:"북풍 {kn}kn · 거스트 ↓", northArrow:"북 ↑",
   pointNogo:"노고존 · 맞바람", pointCloseHauled:"클로즈홀드",
   pointCloseReach:"클로즈리치", pointBeam:"빔리치", pointBroad:"브로드리치",
   pointRun:"러닝", portTack:"포트택", stbdTack:"스타보드택",
   backed:"백윈드", blanket:"메인에 가림", points:"{n}점",
-  targetKn:"목표 {v}kn", targetKnNone:"목표 --kn", distSailed:"{m}m 항해",
+  targetKn:"({v}kn)", targetKnNone:"(--kn)", distSailed:"{m}m 항해",
   center:"중앙", port:"좌현", stbd:"우현", boom:"붐", boomCenter:"붐 중앙",
   tightSuffix:" 바짝",
   ropeEased:"다 풀렸어요", ropeEasing:"풀리는 중", ropeHauled:"바짝 당겼어요", ropeHauling:"당기는 중",
   status_optimal:"최적", status_luff:"펄럭임", status_stall:"스톨·과당김",
   status_backed:"백윈드", status_blanket:"메인에 가림", status_nogo:"노고존",
-  chartEmpty:"아직 기록이 짧아유 — 조금 더 타보셔유",
+  chartEmpty:"아직 기록이 짧습니다. 조금 더 항해해 보세요.",
   finTitleFinish:"코스 완주! 성적표", finTitleReport:"세일링 성적표",
+  finSuccess:"\u2713 성공!", finFail:"\u2715 실패",
   finLeadFinish:"맞바람 마크까지 택킹으로 올라가고, 리치와 러닝으로 돌아왔어요.",
   finLeadCourse:"지금까지의 코스 항해 성적이에요. 닫으면 이어서 항해해요.",
   finLeadFree:"지금까지의 자유 항해 성적이에요. 닫으면 이어서 항해해요.",
@@ -1314,33 +1607,33 @@ ko: {
   tackName:"태킹", gybeName:"자이빙",
   flashLoss:"{name} 손실 -{loss}kn", flashRecovered:" · 회복 {s}초",
   flashRecovering:" · 아직 회복 중",
-  comment_few:"아직 표본이 적어유. 조금 더 타보구 다시 봐유.",
-  comment_S:"아이고, 이건 선수급이여유. 배가 날아다니는구먼유.",
-  comment_A:"솔찬히 잘 탔어유. 이 감각이면 어디 가두 안 꿀려유.",
-  comment_trim:"트림만 초록 표시에 붙여두 속도가 확 살아나유.",
-  comment_man:"태킹에서 속도를 덜 잃으면 등급이 올라가유. 러더는 부드럽게유.",
-  comment_nogo:"노고존에 오래 머물렀어유. 맞바람 45°는 꼭 지켜유.",
-  comment_other:"각도마다 목표 속도 %를 보면서 조금씩 다듬어봐유.",
+  comment_few:"아직 표본이 적습니다. 조금 더 항해하고 다시 보세요.",
+  comment_S:"선수급 항해입니다. 배가 날아다니는 것 같습니다.",
+  comment_A:"아주 잘 탔습니다. 이 감각이면 어디서든 뒤지지 않습니다.",
+  comment_trim:"트림만 초록 표시에 맞춰도 속도가 확 살아납니다.",
+  comment_man:"태킹에서 속도를 덜 잃으면 등급이 올라갑니다. 러더는 부드럽게 다루세요.",
+  comment_nogo:"노고존에 오래 머물렀습니다. 맞바람 45°는 꼭 지키세요.",
+  comment_other:"각도마다 목표 속도 %를 보면서 조금씩 다듬어 보세요.",
   hazardShore:"해안 얕은 물이에요 — 방향을 돌리세요",
   hazardSolid:"{what} 얕은 물에 닿았어요 — 방향을 돌리세요",
   island:"섬", rock:"암초", degWord:"도", pctWord:"퍼센트",
-  coach_hazard:"얕은 물이여유 — 얼른 방향 돌려유!",
-  coach_backed:"집 백윈드여유. 반대쪽 밧줄 아래로 당겨 넘겨유.",
-  coach_irons:"노고존에 갇혔어유. 베어어웨이해서 바람 다시 받아유.",
-  coach_nogo:"노고존이여유 — 베어어웨이해유, 45°는 지켜야 혀유.",
-  coach_gustHit:"거스트 맞았어유 — 메인 살짝 풀거나 조금 올려유.",
-  coach_gustSoon:"거스트 온다유 — 붉은 리본처럼 서는 바람 봐유, 메인 풀 준비해유.",
-  coach_mainStall:"메인 과당김 — 힐만 커져유. 조금 풀어유.",
-  coach_jibStall:"집 과당김 — 밧줄 위로 밀어 조금 풀어유.",
-  coach_mainLuff:"메인 펄럭여유. 시트 당겨 초록 표시에 맞춰유.",
-  coach_jibLuff:"집 펄럭여유. 있는 쪽 밧줄 아래로 당겨유.",
-  coach_blanket:"집이 메인에 가려유. 윙앤윙 해보셔유.",
-  coach_heel:"힐이 과해유. 메인 풀어 바람 흘려유.",
-  coach_praise:"좋아유, 목표 속도 {pct}%여유. 이대로유.",
-  coach_pinch:"너무 높이 가유. 조금 베어어웨이하문 속도가 붙어유.",
-  coach_slow:"속도가 안 붙어유. 트림 초록 표시부터 봐유.",
-  coach_ok:"괜찮아유. 조금만 더 다듬으문 95% 넘어유.",
-  coach_idle:"트림 초록 표시에 맞춰봐유."
+  coach_hazard:"얕은 물입니다. 얼른 방향을 돌리세요!",
+  coach_backed:"집세일이 백윈드입니다. 반대쪽 밧줄을 아래로 당겨 넘기세요.",
+  coach_irons:"노고존에 갇혔습니다. 베어어웨이해서 바람을 다시 받으세요.",
+  coach_nogo:"노고존입니다. 베어어웨이하세요. 바람에서 45°는 지켜야 합니다.",
+  coach_gustHit:"거스트를 맞았습니다. 메인세일을 살짝 풀거나 조금 올리세요.",
+  coach_gustSoon:"거스트가 옵니다. 붉은 바람 자국을 보고 메인세일을 풀 준비를 하세요.",
+  coach_mainStall:"메인세일을 너무 당겼습니다. 힐만 커지니 조금 푸세요.",
+  coach_jibStall:"집세일을 너무 당겼습니다. 밧줄을 위로 밀어 조금 푸세요.",
+  coach_mainLuff:"메인세일이 펄럭입니다. 시트를 당겨 초록 표시에 맞추세요.",
+  coach_jibLuff:"집세일이 펄럭입니다. 집세일이 있는 쪽 밧줄을 아래로 당기세요.",
+  coach_blanket:"집세일이 메인세일에 가려졌습니다. 윙앤윙을 해보세요.",
+  coach_heel:"힐이 너무 큽니다. 메인세일을 풀어 바람을 흘리세요.",
+  coach_praise:"좋습니다. 목표 속도의 {pct}%입니다. 이대로 가세요.",
+  coach_pinch:"너무 높이 가고 있습니다. 조금 베어어웨이하면 속도가 붙습니다.",
+  coach_slow:"속도가 붙지 않습니다. 트림 초록 표시부터 보세요.",
+  coach_ok:"괜찮습니다. 조금만 더 다듬으면 95%를 넘습니다.",
+  coach_idle:"트림을 초록 표시에 맞춰 보세요."
 },
 ja: {
   docTitle:"セーリングシミュレーター 3D", seaAria:"3Dセーリング画面", hudAria:"航行データ",
@@ -1353,8 +1646,8 @@ ja: {
   options:"オプション", optionsOpen:"オプションメニューを開く", optionsClose:"オプションメニューを閉じる",
   help:"ヘルプ", helpOpen:"ヘルプを開く", helpCloseAria:"ヘルプを閉じる",
   report:"成績表", mapBig:"大きな地図", camera:"カメラ",
-  camChase:"追跡", camSide:"横", camTop:"上",
-  camName0:"追跡カメラ", camName1:"横カメラ", camName2:"上カメラ", camToast:"カメラ · {name}",
+  camChase:"追跡", camSide:"横", camTop:"上", camDynamic:"ダイナミック",
+  camName0:"追跡カメラ", camName1:"横カメラ", camName2:"上カメラ", camName3:"ダイナミックカメラ", camToast:"カメラ · {name}",
   sound:"サウンド", coachCaption:"おばあちゃんコーチ字幕", coachVoice:"コーチ音声",
   bgm:"BGM", bgmTrack:"曲の選択",
   bgm1:"1 · 穏やかな海", bgm2:"2 · そよ風セーリング",
@@ -1385,10 +1678,10 @@ ja: {
   finDistK:"航行距離", finTopK:"最高速度", finScoreK:"総合スコア",
   chartTitle:"目標速度%の推移（緑の破線95% · 黄色の破線85%）",
   mapTitle:"航海地図", mapAria:"航海地図",
-  mapPause:"⏸ 地図を見ている間、船は止まっています",
+  mapPause:"⏸ 一時停止 · ドラッグで移動",
   mapSub:"風は北から吹き、濃い楕円がガストです — 南へ下りてくるので早めに備えましょう。破線は次のマークへのレイライン（風上±45°）です — この線を越える前にタックすれば、一度でマークに届きます。海岸・島・岩礁に触れると遅くなるので避けましょう。",
   legendBoat:"自分の船", legendMark:"マーク", legendIsland:"島", legendRock:"岩礁",
-  legendShore:"海岸 · 浅瀬", mapClose:"閉じて航海を続ける",
+  legendShore:"海岸 · 浅瀬", mapClose:"閉じて航海を続ける", mapZoom:"地図の拡大・縮小", mapZoomIn:"地図を拡大（最大100%）", mapZoomOut:"地図を縮小（最小70%）",
   tackToast:"タック！", gybeToast:"ジャイブ！", shallowToast:"⚠ 浅瀬！",
   markPassed:"マーク{n}通過！", errPrefix:"画面を開くときに問題が起きました: ",
   errUnknown:"不明なエラー", loadFail:"3D画面を読み込めませんでした。",
@@ -1398,7 +1691,7 @@ ja: {
   pointCloseReach:"クローズリーチ", pointBeam:"ビームリーチ", pointBroad:"ブロードリーチ",
   pointRun:"ランニング", portTack:"ポートタック", stbdTack:"スターボードタック",
   backed:"バックウィンド", blanket:"メインに隠れた", points:"{n}点",
-  targetKn:"目標 {v}kn", targetKnNone:"目標 --kn", distSailed:"{m}m 航行",
+  targetKn:"({v}kn)", targetKnNone:"(--kn)", distSailed:"{m}m 航行",
   center:"中央", port:"左舷", stbd:"右舷", boom:"ブーム", boomCenter:"ブーム中央",
   tightSuffix:" しっかり",
   ropeEased:"全部緩みました", ropeEasing:"緩め中", ropeHauled:"しっかり引けました", ropeHauling:"引き中",
@@ -1406,6 +1699,7 @@ ja: {
   status_backed:"バックウィンド", status_blanket:"メインに隠れた", status_nogo:"ノーゴー",
   chartEmpty:"まだ記録が短いです — もう少し走りましょう",
   finTitleFinish:"コース完走！成績表", finTitleReport:"セーリング成績表",
+  finSuccess:"\u2713 成功！", finFail:"\u2715 失敗",
   finLeadFinish:"風上マークまでタックで上り、リーチとランで戻ってきました。",
   finLeadCourse:"ここまでのコース航行の成績です。閉じると航海を続けられます。",
   finLeadFree:"ここまでのフリーセーリングの成績です。閉じると航海を続けられます。",
@@ -1459,8 +1753,8 @@ de: {
   options:"Optionen", optionsOpen:"Optionsmenü öffnen", optionsClose:"Optionsmenü schließen",
   help:"Hilfe", helpOpen:"Hilfe öffnen", helpCloseAria:"Hilfe schließen",
   report:"Zeugnis", mapBig:"Große Karte", camera:"Kamera",
-  camChase:"Folgen", camSide:"Seite", camTop:"Oben",
-  camName0:"Folgekamera", camName1:"Seitenkamera", camName2:"Kamera oben", camToast:"Kamera · {name}",
+  camChase:"Folgen", camSide:"Seite", camTop:"Oben", camDynamic:"Dynamik",
+  camName0:"Folgekamera", camName1:"Seitenkamera", camName2:"Kamera oben", camName3:"Dynamische Kamera", camToast:"Kamera · {name}",
   sound:"Ton", coachCaption:"Oma-Coach Untertitel", coachVoice:"Coach-Stimme",
   bgm:"Hintergrundmusik", bgmTrack:"Musikstück",
   bgm1:"1 · Ruhige See", bgm2:"2 · Frische Brise",
@@ -1491,10 +1785,10 @@ de: {
   finDistK:"Gesegelte Strecke", finTopK:"Höchstgeschwindigkeit", finScoreK:"Gesamtpunktzahl",
   chartTitle:"Zielgeschwindigkeit % im Verlauf (grün gestrichelt 95% · gelb 85%)",
   mapTitle:"Segelkarte", mapAria:"Segelkarte",
-  mapPause:"⏸ Das Boot pausiert, während du die Karte ansiehst",
+  mapPause:"⏸ Pausiert · ziehen zum Verschieben",
   mapSub:"Der Wind kommt aus Norden, die dunkleren Ellipsen sind Böen — sie ziehen nach Süden, also früh vorbereiten. Die gestrichelten Linien sind die Anliegelinien zur nächsten Marke (gegen den Wind ±45°) — wende, bevor du eine kreuzt, und du erreichst die Marke in einem Schlag. Ufer, Inseln und Felsen bremsen dich, also Abstand halten.",
   legendBoat:"Mein Boot", legendMark:"Marke", legendIsland:"Insel", legendRock:"Felsen",
-  legendShore:"Ufer · flaches Wasser", mapClose:"Schließen und weitersegeln",
+  legendShore:"Ufer · flaches Wasser", mapClose:"Schließen und weitersegeln", mapZoom:"Kartenzoom", mapZoomIn:"Karte vergrößern (bis 100%)", mapZoomOut:"Karte verkleinern (bis 70%)",
   tackToast:"Wende!", gybeToast:"Halse!", shallowToast:"⚠ Flaches Wasser!",
   markPassed:"Marke {n} gerundet!", errPrefix:"Beim Öffnen der Ansicht gab es ein Problem: ",
   errUnknown:"unbekannter Fehler", loadFail:"Die 3D-Ansicht konnte nicht geladen werden.",
@@ -1504,7 +1798,7 @@ de: {
   pointCloseReach:"Halbwind", pointBeam:"Raumschots", pointBroad:"Vor dem Wind",
   pointRun:"Platt vor dem Wind", portTack:"Backbordbug", stbdTack:"Steuerbordbug",
   backed:"Backwind", blanket:"Abgedeckt", points:"{n} Pkt.",
-  targetKn:"Ziel {v}kn", targetKnNone:"Ziel --kn", distSailed:"{m}m gesegelt",
+  targetKn:"({v}kn)", targetKnNone:"(--kn)", distSailed:"{m}m gesegelt",
   center:"Mitte", port:"Backbord", stbd:"Steuerbord", boom:"Baum", boomCenter:"Baum mittig",
   tightSuffix:" dicht",
   ropeEased:"Ganz gefiert", ropeEasing:"Fieren…", ropeHauled:"Dicht geholt", ropeHauling:"Dichtholen…",
@@ -1512,6 +1806,7 @@ de: {
   status_backed:"Backwind", status_blanket:"Abgedeckt", status_nogo:"No-Go-Zone",
   chartEmpty:"Noch wenig aufgezeichnet — segle noch ein Stück",
   finTitleFinish:"Kurs geschafft! Zeugnis", finTitleReport:"Segelzeugnis",
+  finSuccess:"\u2713 Geschafft!", finFail:"\u2715 Nicht geschafft",
   finLeadFinish:"Du bist zur Luvmarke aufgekreuzt und auf Raum- und Vorwindkurs zurückgekommen.",
   finLeadCourse:"Dein Kurssegeln bisher. Schließen, um weiterzusegeln.",
   finLeadFree:"Dein freies Segeln bisher. Schließen, um weiterzusegeln.",
@@ -1565,8 +1860,8 @@ es: {
   options:"Opciones", optionsOpen:"Abrir menú de opciones", optionsClose:"Cerrar menú de opciones",
   help:"Ayuda", helpOpen:"Abrir ayuda", helpCloseAria:"Cerrar ayuda",
   report:"Informe", mapBig:"Mapa grande", camera:"Cámara",
-  camChase:"Seguir", camSide:"Lado", camTop:"Arriba",
-  camName0:"Cámara de seguimiento", camName1:"Cámara lateral", camName2:"Cámara cenital", camToast:"Cámara · {name}",
+  camChase:"Seguir", camSide:"Lado", camTop:"Arriba", camDynamic:"Dinámica",
+  camName0:"Cámara de seguimiento", camName1:"Cámara lateral", camName2:"Cámara cenital", camName3:"Cámara dinámica", camToast:"Cámara · {name}",
   sound:"Sonido", coachCaption:"Subtítulos de la abuela", coachVoice:"Voz de la entrenadora",
   bgm:"Música de fondo", bgmTrack:"Pista",
   bgm1:"1 · Mar en calma", bgm2:"2 · Vela con brisa",
@@ -1597,10 +1892,10 @@ es: {
   finDistK:"Distancia navegada", finTopK:"Velocidad máxima", finScoreK:"Puntuación total",
   chartTitle:"% de velocidad objetivo (verde 95% · amarillo 85%)",
   mapTitle:"Mapa de navegación", mapAria:"Mapa de navegación",
-  mapPause:"⏸ El barco está en pausa mientras miras el mapa",
+  mapPause:"⏸ En pausa · arrastra para mover",
   mapSub:"El viento sopla del norte y las elipses más oscuras son rachas — bajan hacia el sur, prepárate pronto. Las líneas discontinuas son las laylines a la siguiente baliza (ceñida ±45°): vira antes de cruzar una y llegarás a la baliza en una sola bordada. La costa, las islas y las rocas te frenan, mantente lejos.",
   legendBoat:"Mi barco", legendMark:"Baliza", legendIsland:"Isla", legendRock:"Roca",
-  legendShore:"Costa · aguas someras", mapClose:"Cerrar y seguir navegando",
+  legendShore:"Costa · aguas someras", mapClose:"Cerrar y seguir navegando", mapZoom:"Zoom del mapa", mapZoomIn:"Acercar el mapa (hasta 100%)", mapZoomOut:"Alejar el mapa (hasta 70%)",
   tackToast:"¡Virada!", gybeToast:"¡Trasluchada!", shallowToast:"⚠ ¡Aguas someras!",
   markPassed:"¡Baliza {n} pasada!", errPrefix:"Hubo un problema al abrir la vista: ",
   errUnknown:"error desconocido", loadFail:"No se pudo cargar la vista 3D.",
@@ -1610,7 +1905,7 @@ es: {
   pointCloseReach:"Descuartelar", pointBeam:"Través", pointBroad:"Largo",
   pointRun:"Popa cerrada", portTack:"amura a babor", stbdTack:"amura a estribor",
   backed:"Acuartelado", blanket:"Tapado", points:"{n} pts",
-  targetKn:"Objetivo {v}kn", targetKnNone:"Objetivo --kn", distSailed:"{m}m navegados",
+  targetKn:"({v}kn)", targetKnNone:"(--kn)", distSailed:"{m}m navegados",
   center:"centro", port:"babor", stbd:"estribor", boom:"Botavara", boomCenter:"Botavara al centro",
   tightSuffix:" cazado",
   ropeEased:"Totalmente largado", ropeEasing:"Largando…", ropeHauled:"Bien cazado", ropeHauling:"Cazando…",
@@ -1618,6 +1913,7 @@ es: {
   status_backed:"Acuartelado", status_blanket:"Tapado por la mayor", status_nogo:"Zona muerta",
   chartEmpty:"Aún hay poco registro — navega un poco más",
   finTitleFinish:"¡Recorrido completado! Informe", finTitleReport:"Informe de navegación",
+  finSuccess:"\u2713 ¡Éxito!", finFail:"\u2715 No superado",
   finLeadFinish:"Subiste virando hasta la baliza de barlovento y volviste de través y en popa.",
   finLeadCourse:"Tu recorrido hasta ahora. Ciérralo para seguir navegando.",
   finLeadFree:"Tu navegación libre hasta ahora. Ciérralo para seguir navegando.",
@@ -1671,8 +1967,8 @@ zh: {
   options:"选项", optionsOpen:"打开选项菜单", optionsClose:"关闭选项菜单",
   help:"帮助", helpOpen:"打开帮助", helpCloseAria:"关闭帮助",
   report:"成绩单", mapBig:"大地图", camera:"相机",
-  camChase:"跟随", camSide:"侧面", camTop:"上方",
-  camName0:"跟随相机", camName1:"侧面相机", camName2:"上方相机", camToast:"相机 · {name}",
+  camChase:"跟随", camSide:"侧面", camTop:"上方", camDynamic:"动态",
+  camName0:"跟随相机", camName1:"侧面相机", camName2:"上方相机", camName3:"动态相机", camToast:"相机 · {name}",
   sound:"声音", coachCaption:"奶奶教练字幕", coachVoice:"教练语音",
   bgm:"背景音乐", bgmTrack:"曲目",
   bgm1:"1 · 平静的海", bgm2:"2 · 微风航行",
@@ -1703,10 +1999,10 @@ zh: {
   finDistK:"航行距离", finTopK:"最高速度", finScoreK:"综合得分",
   chartTitle:"目标速度%走势（绿色虚线95% · 黄色虚线85%）",
   mapTitle:"航行地图", mapAria:"航行地图",
-  mapPause:"⏸ 看地图时船会暂停",
+  mapPause:"⏸ 已暂停 · 拖动平移",
   mapSub:"风从北方吹来，深色椭圆是阵风 — 它们向南移动，要提前准备。虚线是到下一个航标的 layline（迎风±45°）— 在越过虚线前换舷，就能一次到达航标。海岸、岛屿和礁石会让船变慢，请避开。",
   legendBoat:"我的船", legendMark:"航标", legendIsland:"岛屿", legendRock:"礁石",
-  legendShore:"海岸 · 浅水", mapClose:"关闭并继续航行",
+  legendShore:"海岸 · 浅水", mapClose:"关闭并继续航行", mapZoom:"地图缩放", mapZoomIn:"放大地图（最高100%）", mapZoomOut:"缩小地图（最低70%）",
   tackToast:"迎风换舷！", gybeToast:"顺风换舷！", shallowToast:"⚠ 浅水！",
   markPassed:"通过{n}号标！", errPrefix:"打开画面时出了问题：",
   errUnknown:"未知错误", loadFail:"无法加载3D画面。",
@@ -1716,7 +2012,7 @@ zh: {
   pointCloseReach:"近横风", pointBeam:"横风", pointBroad:"侧顺风",
   pointRun:"正顺风", portTack:"左舷受风", stbdTack:"右舷受风",
   backed:"反受风", blanket:"被主帆遮挡", points:"{n}分",
-  targetKn:"目标 {v}kn", targetKnNone:"目标 --kn", distSailed:"已航行{m}m",
+  targetKn:"({v}kn)", targetKnNone:"(--kn)", distSailed:"已航行{m}m",
   center:"中央", port:"左舷", stbd:"右舷", boom:"帆杆", boomCenter:"帆杆居中",
   tightSuffix:" 拉紧",
   ropeEased:"已完全放松", ropeEasing:"放松中", ropeHauled:"已拉紧", ropeHauling:"拉紧中",
@@ -1724,6 +2020,7 @@ zh: {
   status_backed:"反受风", status_blanket:"被主帆遮挡", status_nogo:"禁航区",
   chartEmpty:"记录还太短 — 再航行一会儿",
   finTitleFinish:"赛程完成！成绩单", finTitleReport:"帆船成绩单",
+  finSuccess:"\u2713 成功！", finFail:"\u2715 未通过",
   finLeadFinish:"你迎风换舷上到迎风标，再以横风和顺风返回。",
   finLeadCourse:"这是目前的赛程成绩。关闭后继续航行。",
   finLeadFree:"这是目前的自由航行成绩。关闭后继续航行。",
@@ -1774,8 +2071,8 @@ en: [
  ["Mainsheet","Trim the mainsail","The <b>mainsheet</b> slider above the rudder sets how much the boom is hauled in or eased. The <b>green mark</b> is the fastest spot for the current wind angle. Keyboard: <b>Z / X</b>.","Ease too much and it flutters; haul too hard and it stalls — more heel, less speed."],
  ["Jib sheets","Pull the two ropes","The <b>vertical ropes</b> at the bottom corners are the jib sheets: red on the left is port, green on the right is starboard. <b>Pull a handle down</b> and the jib comes across to that side and sheets in tight; <b>push up</b> to ease. Release to cleat it there.","Not enough in one pull? Release, grab again and pull in stages. Keyboard: Q / E, ease with Shift+Q/E."],
  ["Reading wind","Wind threads and gusts","The long thin <b>threads</b> are the airflow. A <b>gust</b> arrives as a pale red rectangle standing low on the water. When it hits, the wind strengthens, the boat heels more and speeds up.","See a gust coming? Ease the mainsheet a touch or head up slightly to get ready."],
- ["Scoring","Granny coach and report card","The <b>target %</b> in the number strip is your actual speed versus the best trim for this wind angle. 95% or more turns green. Only speed, wind, VMG and heel show simply, and <b>Granny Coach</b> chimes in as a small subtitle above the controls, read aloud like a radio call.","In <b>⚙ Options</b> at top right you can open the report card, detailed info, and coach captions/voice on or off."],
- ["Camera · Sound","Sights and sounds","In <b>⚙ Options</b> switch the camera between chase, side and top (the C key works too), turn sound on or off, and choose one of two background music tracks. Stop touching the controls and the camera eases out a little.","Sail toward the south-west sun and the lens flare blooms. You may meet gulls, dolphins, and with luck a distant whale."]
+ ["Scoring","Granny coach and report card","The <b>target %</b> in the detailed info is your actual speed versus the best trim for this wind angle. 95% or more turns green. Only speed, wind and heel show simply — VMG and target % live in the detailed info — and <b>Granny Coach</b> chimes in with a short line under the info display, read aloud like a radio call.","In <b>⚙ Options</b> at top right you can open the report card, detailed info, and coach captions/voice on or off."],
+ ["Camera · Sound","Sights and sounds","In <b>⚙ Options</b> switch the camera between chase, side, top and <b>dynamic</b> (the C key works too). Dynamic directs for you: top near a mark, in the no-go zone or in shallow water, chase the rest of the time. Turn sound on or off, and choose one of two background music tracks. Stop touching the controls and the camera eases out a little.","Sail toward the south-west sun and the lens flare blooms. You may meet gulls, dolphins, and with luck a distant whale."]
 ],
 ko: [
  ["목표","마크를 돌아오세요","바람은 <b>북쪽</b>에서 불어요. <b>마크 코스</b>는 맞바람 마크까지 택킹으로 올라가고, 리치와 러닝으로 돌아오는 코스예요. <b>자유 항해</b>는 목적지 없이 바람 타는 감각을 익히는 모드예요.","해안·섬·암초에 닿으면 배가 느려져요. 오른쪽 위 미니맵을 누르면 큰 지도가 열려요."],
@@ -1783,8 +2080,8 @@ ko: [
  ["메인시트","메인세일 트림","러더 위 <b>메인시트</b> 슬라이더가 붐을 얼마나 당기고 풀지 정해요. <b>초록 표시</b>가 지금 바람각에서 가장 빠른 위치예요. 키보드는 <b>Z / X</b>예요.","너무 풀면 펄럭이고, 너무 당기면 스톨이 걸려 힐만 커지고 느려져요."],
  ["집시트","양쪽 밧줄을 당기세요","아래 양쪽 <b>세로 밧줄</b>이 집시트예요. 왼쪽 빨간 줄이 좌현, 오른쪽 초록 줄이 우현이에요. 손잡이를 <b>아래로 당기면</b> 그쪽으로 집세일이 넘어와 바짝 붙고, <b>위로 밀면</b> 풀려요. 놓으면 그 자리에 묶여요.","한 번에 모자라면 놓았다 다시 잡아 여러 번 나눠 당기세요. 키보드는 Q / E, 풀기는 Shift+Q/E예요."],
  ["바람 읽기","바람 실선과 거스트","길고 가는 <b>실선</b>이 바람 흐름이에요. <b>거스트</b>는 물 위에 낮게 선 옅은 붉은 직사각형으로 내려와요. 닿으면 바람이 세져 배가 더 기울고 빨라져요.","거스트가 보이면 미리 메인시트를 살짝 풀거나 뱃머리를 조금 올려 대비하세요."],
- ["평가","할멈 코치와 성적표","위쪽 숫자 줄의 <b>목표 %</b>는 지금 바람각에서 최적 트림 대비 실제 속도예요. 95% 이상이면 초록이에요. 속도·바람·VMG·힐만 간단히 보이고, <b>할멈 코치</b>는 조작부 위 작은 자막으로 한마디씩 거들며 무전 소리처럼 읽어줘요.","오른쪽 위 <b>⚙ 옵션</b>에서 성적표와 자세한 정보 표시, 코치 자막·코치 음성 켜고 끄기를 할 수 있어요."],
- ["카메라 · 소리","보는 맛, 듣는 맛","<b>⚙ 옵션</b>에서 카메라를 추적·옆·위로 바꾸고(C 키도 돼요), 소리를 켜고 끄고 배경음악 두 곡 중 하나를 고를 수 있어요. 조작을 멈추면 카메라가 살짝 줌 아웃돼요.","서남쪽 해를 향해 달리면 렌즈 플레어가 번져요. 갈매기 떼와 돌고래, 운 좋으면 먼 고래도 만나요."]
+ ["평가","코치와 성적표","자세한 정보의 <b>목표 %</b>는 지금 바람각에서 최적 트림 대비 실제 속도예요. 95% 이상이면 초록이에요. 간단 표시에는 속도·바람·힐만 보이고 VMG와 목표 %는 자세한 정보에 있어요. <b>코치</b>는 정보 표시 아래 작은 글씨로 한마디씩 거들며 무전 소리처럼 읽어줘요.","오른쪽 위 <b>⚙ 옵션</b>에서 성적표와 자세한 정보 표시, 코치 자막·코치 음성 켜고 끄기를 할 수 있어요."],
+ ["카메라 · 소리","보는 맛, 듣는 맛","<b>⚙ 옵션</b>에서 카메라를 추적·옆·위·<b>다이나믹</b>으로 바꿀 수 있어요(C 키도 돼요). 다이나믹은 상황에 맞게 자동으로 바꿔요. 마크 근처·노고존·얕은 물에서는 위에서, 그 외에는 뒤에서 추적해요. 소리를 켜고 끄고 배경음악 두 곡 중 하나를 고를 수도 있어요. 조작을 멈추면 카메라가 살짝 줌 아웃돼요.","서남쪽 해를 향해 달리면 렌즈 플레어가 번져요. 갈매기 떼와 돌고래, 운 좋으면 먼 고래도 만나요."]
 ],
 ja: [
  ["目標","マークを回りましょう","風は<b>北</b>から吹きます。<b>マークコース</b>は風上マークまでタックで上り、リーチとランで戻るコースです。<b>フリーセーリング</b>は目的地なしで風の感覚を覚えるモードです。","海岸・島・岩礁に触れると遅くなります。右上のミニマップを押すと大きな地図が開きます。"],
@@ -1792,8 +2089,8 @@ ja: [
  ["メインシート","メインセールのトリム","ラダーの上の<b>メインシート</b>スライダーが、ブームをどれだけ引くか緩めるかを決めます。<b>緑の印</b>が今の風向で最速の位置です。キーボードは<b>Z / X</b>です。","緩めすぎるとばたつき、引きすぎるとストールしてヒールだけ増えて遅くなります。"],
  ["ジブシート","両側のロープを引く","下の両側の<b>縦ロープ</b>がジブシートです。左の赤が左舷、右の緑が右舷です。取っ手を<b>下に引く</b>とジブがその側へ渡ってしっかり張り、<b>上に押す</b>と緩みます。離すとその位置で固定されます。","一度で足りなければ、離して掴み直し、何回かに分けて引きましょう。キーボードはQ / E、緩めるのはShift+Q/Eです。"],
  ["風を読む","風の糸とガスト","長く細い<b>糸</b>が風の流れです。<b>ガスト</b>は水面に低く立つ薄赤い長方形で下りてきます。当たると風が強まり、船は傾いて速くなります。","ガストが見えたら、メインシートを少し緩めるか、少し上って備えましょう。"],
- ["評価","おばあちゃんコーチと成績表","上の数字列の<b>目標%</b>は、今の風向で最適トリムに対する実際の速度です。95%以上で緑になります。速度・風・VMG・ヒールだけを簡潔に表示し、<b>おばあちゃんコーチ</b>は操作部の上の小さな字幕で一言ずつ助け、無線のように読み上げます。","右上の<b>⚙オプション</b>で成績表、詳細情報、コーチ字幕・音声のオンオフができます。"],
- ["カメラ・サウンド","見る楽しみ、聞く楽しみ","<b>⚙オプション</b>でカメラを追跡・横・上に切り替え（Cキーも可）、サウンドと2曲のBGMのオンオフ・選択ができます。操作を止めるとカメラが少しズームアウトします。","南西の太陽へ向かうとレンズフレアが広がります。カモメやイルカ、運がよければ遠くのクジラにも会えます。"]
+ ["評価","おばあちゃんコーチと成績表","詳細情報の<b>目標%</b>は、今の風向で最適トリムに対する実際の速度です。95%以上で緑になります。簡潔表示は速度・風・ヒールだけで、VMGと目標%は詳細情報にあります。<b>おばあちゃんコーチ</b>は情報表示の下の小さな文字で一言ずつ助け、無線のように読み上げます。","右上の<b>⚙オプション</b>で成績表、詳細情報、コーチ字幕・音声のオンオフができます。"],
+ ["カメラ・サウンド","見る楽しみ、聞く楽しみ","<b>⚙オプション</b>でカメラを追跡・横・上・<b>ダイナミック</b>に切り替えられます（Cキーも可）。ダイナミックは状況に合わせて自動で切り替えます。マークの近く・ノーゴーゾーン・浅瀬では上から、それ以外は後ろから追跡します。サウンドと2曲のBGMのオンオフ・選択もできます。操作を止めるとカメラが少しズームアウトします。","南西の太陽へ向かうとレンズフレアが広がります。カモメやイルカ、運がよければ遠くのクジラにも会えます。"]
 ],
 de: [
  ["Ziel","Runde die Marken","Der Wind kommt aus <b>Norden</b>. Der <b>Markenkurs</b> kreuzt zur Luvmarke auf und kommt auf Raum- und Vorwindkurs zurück. <b>Freies Segeln</b> hat kein Ziel — nur das Gefühl für den Wind lernen.","Ufer, Inseln und Felsen bremsen dich. Tippe auf die Minikarte oben rechts für die große Karte."],
@@ -1801,8 +2098,8 @@ de: [
  ["Großschot","Großsegel trimmen","Der <b>Großschot</b>-Schieber über dem Ruder bestimmt, wie dicht der Baum geholt oder gefiert wird. Die <b>grüne Marke</b> ist die schnellste Stelle für den aktuellen Windwinkel. Tastatur: <b>Z / X</b>.","Zu viel fieren und es killt; zu dicht holen und die Strömung reißt ab — mehr Krängung, weniger Tempo."],
  ["Fockschoten","Zieh an beiden Schoten","Die <b>senkrechten Schoten</b> unten in den Ecken sind die Fockschoten: rot links ist Backbord, grün rechts Steuerbord. <b>Griff nach unten ziehen</b> und die Fock kommt auf diese Seite und steht straff; <b>nach oben schieben</b> zum Fieren. Loslassen belegt sie dort.","Reicht ein Zug nicht? Loslassen, neu greifen und in Etappen ziehen. Tastatur: Q / E, fieren mit Shift+Q/E."],
  ["Wind lesen","Windfäden und Böen","Die langen dünnen <b>Fäden</b> sind die Luftströmung. Eine <b>Böe</b> kommt als blassrotes Rechteck niedrig über dem Wasser herunter. Trifft sie dich, wird der Wind stärker, das Boot krängt mehr und wird schneller.","Böe in Sicht? Großschot ein wenig fieren oder leicht anluven zur Vorbereitung."],
- ["Bewertung","Oma-Coach und Zeugnis","Die <b>Ziel-%</b> in der Zahlenleiste ist deine tatsächliche Geschwindigkeit gegenüber dem besten Trimm für diesen Windwinkel. Ab 95% wird sie grün. Nur Tempo, Wind, VMG und Krängung stehen schlicht da, und der <b>Oma-Coach</b> meldet sich als kleiner Untertitel über den Reglern, vorgelesen wie ein Funkspruch.","In den <b>⚙ Optionen</b> oben rechts findest du Zeugnis, Detailinfo und Coach-Untertitel/-Stimme an oder aus."],
- ["Kamera · Ton","Sehen und hören","In den <b>⚙ Optionen</b> wechselst du die Kamera zwischen Folgen, Seite und Oben (Taste C geht auch), schaltest den Ton an oder aus und wählst eines von zwei Musikstücken. Hörst du auf zu steuern, zoomt die Kamera ein wenig heraus.","Segle zur Sonne im Südwesten und das Linsenflare blüht auf. Möwen, Delfine und mit Glück ein ferner Wal warten."]
+ ["Bewertung","Oma-Coach und Zeugnis","Die <b>Ziel-%</b> in der Detailinfo ist deine tatsächliche Geschwindigkeit gegenüber dem besten Trimm für diesen Windwinkel. Ab 95% wird sie grün. Schlicht stehen nur Tempo, Wind und Krängung da — VMG und Ziel-% stehen in der Detailinfo — und der <b>Oma-Coach</b> meldet sich mit einer kurzen Zeile unter der Infoanzeige, vorgelesen wie ein Funkspruch.","In den <b>⚙ Optionen</b> oben rechts findest du Zeugnis, Detailinfo und Coach-Untertitel/-Stimme an oder aus."],
+ ["Kamera · Ton","Sehen und hören","In den <b>⚙ Optionen</b> wechselst du die Kamera zwischen Folgen, Seite, Oben und <b>Dynamik</b> (Taste C geht auch). Dynamik führt Regie: oben nahe einer Marke, in der No-Go-Zone oder im Flachwasser, sonst von hinten. Du schaltest den Ton an oder aus und wählst eines von zwei Musikstücken. Hörst du auf zu steuern, zoomt die Kamera ein wenig heraus.","Segle zur Sonne im Südwesten und das Linsenflare blüht auf. Möwen, Delfine und mit Glück ein ferner Wal warten."]
 ],
 es: [
  ["Objetivo","Pasa las balizas","El viento sopla del <b>norte</b>. El <b>recorrido de balizas</b> sube virando hasta la baliza de barlovento y vuelve de través y en popa. La <b>navegación libre</b> no tiene destino: solo aprender la sensación del viento.","La costa, las islas y las rocas te frenan. Toca el minimapa de arriba a la derecha para ver el mapa grande."],
@@ -1810,8 +2107,8 @@ es: [
  ["Escota de mayor","Ajusta la mayor","El control de la <b>escota de mayor</b> sobre el timón decide cuánto se caza o se larga la botavara. La <b>marca verde</b> es el punto más rápido para el ángulo de viento actual. Teclado: <b>Z / X</b>.","Si largas demasiado flamea; si cazas demasiado pierde sustentación: más escora y menos velocidad."],
  ["Escotas del foque","Tira de las dos escotas","Las <b>escotas verticales</b> de las esquinas inferiores son las del foque: la roja de la izquierda es babor, la verde de la derecha estribor. <b>Tira del asa hacia abajo</b> y el foque pasa a ese lado bien cazado; <b>empuja hacia arriba</b> para largar. Al soltar queda fija ahí.","¿No basta un tirón? Suelta, agarra de nuevo y tira por etapas. Teclado: Q / E, largar con Shift+Q/E."],
  ["Leer el viento","Hilos de viento y rachas","Los <b>hilos</b> largos y finos son el flujo del viento. Una <b>racha</b> baja como un rectángulo rojizo pálido pegado al agua. Al alcanzarte, el viento arrecia, el barco escora más y acelera.","¿Ves venir una racha? Larga un poco la escota de mayor u orza ligeramente para prepararte."],
- ["Evaluación","La abuela entrenadora y el informe","El <b>% objetivo</b> de la fila de números es tu velocidad real frente al mejor ajuste para este ángulo de viento. Desde 95% se pone verde. Solo se muestran velocidad, viento, VMG y escora, y la <b>abuela entrenadora</b> ayuda con un subtítulo pequeño sobre los controles, leído como una llamada de radio.","En <b>⚙ Opciones</b>, arriba a la derecha, están el informe, la información detallada y los subtítulos/voz de la entrenadora."],
- ["Cámara · Sonido","Ver y escuchar","En <b>⚙ Opciones</b> cambia la cámara entre seguir, lado y arriba (también la tecla C), activa o desactiva el sonido y elige una de dos pistas de música de fondo. Si dejas de tocar los controles, la cámara se aleja un poco.","Navega hacia el sol del suroeste y el destello de lente florecerá. Puede que veas gaviotas, delfines y, con suerte, una ballena lejana."]
+ ["Evaluación","La abuela entrenadora y el informe","El <b>% objetivo</b> de la información detallada es tu velocidad real frente al mejor ajuste para este ángulo de viento. Desde 95% se pone verde. En simple solo se muestran velocidad, viento y escora; VMG y % objetivo están en la información detallada, y la <b>abuela entrenadora</b> ayuda con una línea breve bajo la información, leído como una llamada de radio.","En <b>⚙ Opciones</b>, arriba a la derecha, están el informe, la información detallada y los subtítulos/voz de la entrenadora."],
+ ["Cámara · Sonido","Ver y escuchar","En <b>⚙ Opciones</b> cambia la cámara entre seguir, lado, arriba y <b>dinámica</b> (también la tecla C). La dinámica dirige por ti: desde arriba cerca de una baliza, en la zona muerta o en aguas someras, y siguiendo el resto del tiempo. Activa o desactiva el sonido y elige una de dos pistas de música de fondo. Si dejas de tocar los controles, la cámara se aleja un poco.","Navega hacia el sol del suroeste y el destello de lente florecerá. Puede que veas gaviotas, delfines y, con suerte, una ballena lejana."]
 ],
 zh: [
  ["目标","绕过航标","风从<b>北方</b>吹来。<b>航标赛程</b>迎风换舷上到迎风标，再以横风和顺风返回。<b>自由航行</b>没有目的地，只是练习感受风向。","海岸、岛屿和礁石会让船变慢。点右上角小地图可打开大地图。"],
@@ -1819,10 +2116,216 @@ zh: [
  ["主帆缭绳","调整主帆","舵上方的主帆缭绳滑杆决定帆杆收紧或放松多少。<b>绿色标记</b>是当前风向下最快的位置。键盘是<b>Z / X</b>。","放太松会抖帆，拉太紧会失速 — 横倾更大，速度更慢。"],
  ["前帆缭绳","拉两侧绳索","下方两侧的<b>竖绳</b>是前帆缭绳：左侧红色是左舷，右侧绿色是右舷。把把手<b>向下拉</b>，前帆就会换到那一侧并拉紧；<b>向上推</b>则放松。松手就固定在该位置。","一次拉不够？松手再抓，分多次拉。键盘是 Q / E，放松用 Shift+Q/E。"],
  ["读风","风线与阵风","又长又细的<b>风线</b>是气流。<b>阵风</b>会以低低立在水面上的淡红色长方形南下。碰到时风力变强，船横倾更大、速度更快。","看到阵风时，提前稍微放松主帆缭绳或稍微迎风，做好准备。"],
- ["评价","奶奶教练与成绩单","上方数字行的<b>目标%</b>是当前风向下最佳调帆对应的实际速度比例。95%以上变绿。只简洁显示速度、风、VMG和横倾，<b>奶奶教练</b>会在操作区上方以小字幕提示，并像无线电一样读出来。","右上角<b>⚙选项</b>里可以打开成绩单、详细信息，以及开关教练字幕和语音。"],
- ["相机·声音","看与听","在<b>⚙选项</b>里可切换跟随、侧面、上方相机（也可按C键），开关声音，并从两首背景音乐中选择。停止操作时相机就会稍微拉远。","朝西南方的太阳航行，镜头光晕会绽开。还可能遇见海鸥、海豚，运气好还有远处的鲸鱼。"]
+ ["评价","奶奶教练与成绩单","详细信息中的<b>目标%</b>是当前风向下最佳调帆对应的实际速度比例。95%以上变绿。简洁显示只有速度、风和横倾，VMG和目标%在详细信息里，<b>奶奶教练</b>会在信息显示下方以小字提示，并像无线电一样读出来。","右上角<b>⚙选项</b>里可以打开成绩单、详细信息，以及开关教练字幕和语音。"],
+ ["相机·声音","看与听","在<b>⚙选项</b>里可切换跟随、侧面、上方和<b>动态</b>相机（也可按C键）。动态相机会按情况自动切换：靠近航标、在禁航区或浅水时从上方看，其余时间从后方跟随。还可以开关声音，并从两首背景音乐中选择。停止操作时相机就会稍微拉远。","朝西南方的太阳航行，镜头光晕会绽开。还可能遇见海鸥、海豚，运气好还有远处的鲸鱼。"]
 ]
 };
+/* ===== 5-level course strings (merged into I18N) + help page 1 ===== */
+var I18N_EXTRA = {
+en: {
+  courseLevel:"Course level", levelShort:"Lv{n}", startLevelCourse:"Start Level {n} course",
+  courseInfo:"Level {n} · {name} — {marks} marks · about {dist}m · pass {g}",
+  unlockHint:"Pass grades: Lv1 C · Lv2 C · Lv3 B · Lv4 A · Lv5 S",
+  allLevelsHint:"All 5 levels open — S on Level 5 earns the certificate",
+  lockedLevel:"Level {n} locked — pass Level {p} first",
+  levelBtnAria:"Level {n} · {name}", bestGrade:"Best {g}", previewAria:"Course route preview",
+  course1Name:"First Reach", course2Name:"Classic Triangle", course3Name:"Zigzag Upwind",
+  course4Name:"Rock Slalom", course5Name:"Grand Tour",
+  markN:"Mark {n}", markNShort:"Mark {n}", finishMark:"Finish mark", finishShort:"Finish",
+  legUpwind:"Upwind", legReach:"Reach", legRun:"Run",
+  legendRoute:"Course route", startPoint:"Start", passTag:"Pass {g}",
+  finLeadLevel:"Level {n} · {name} finished — pass grade {g}. Here is your report card.",
+  finUnlockNext:"🎉 Level {n} unlocked! Pass it with {g} or better.",
+  finUnlockFinal:"🎉 Final level unlocked! Level 5 passes only with S — earn the certificate!",
+  finNextReady:"Level {n} is already open — pass it with {g} or better.",
+  finNeedGrade:"Level {c} passes with {g} or better. Sail it again and climb.",
+  finNeedS:"Level 5 passes only with S. Sail it again — the certificate is waiting!",
+  finCertBanner:"🏆 S grade! Final level passed — here is your certificate.",
+  finCertKept:"You already hold the certificate. Another S polishes the record!",
+  nextLevel:"Next: Level {n} ▶", retryLevel:"Retry Level {n}",
+  levelToast:"Level {n} · {name} — {g} or better passes!",
+  levelToastFinal:"Level 5 · {name} — S only, and the certificate is yours!",
+  lastMarkToast:"Last mark ahead — finish strong!",
+  certTitle:"Certificate of Completion",
+  certBody:"This certifies that the sailor has passed all five levels of the Sailing Simulator mark course, finishing the final level with an S grade.",
+  certMeta:"{date} · Score {score} pts · Time {time}", certSeal:"S GRADE",
+  certDownload:"Download certificate (PNG)",
+  mapSub:"The solid line is the course route: start, then marks 1, 2, 3… to the finish — plan your tacks along it before you sail. The wind blows from the north and the darker ellipses are gusts travelling south, so get ready early. The dashed lines are the laylines to the next mark (upwind ±45°) — tack before you cross one and you can fetch the mark in one board. Shores, islands and rocks slow you down, so keep clear."
+},
+ko: {
+  courseLevel:"코스 단계", levelShort:"{n}단계", startLevelCourse:"{n}단계 코스 시작",
+  courseInfo:"{n}단계 · {name} — 마크 {marks}개 · 약 {dist}m · 통과 {g}",
+  unlockHint:"통과 등급: 1단계 C · 2단계 C · 3단계 B · 4단계 A · 5단계 S",
+  allLevelsHint:"5단계 모두 열렸어요 — 5단계 S등급이면 수료증",
+  lockedLevel:"{n}단계는 잠겨 있어요 — {p}단계를 먼저 통과하세요",
+  levelBtnAria:"{n}단계 · {name}", bestGrade:"최고 {g}", previewAria:"코스 경로 미리보기",
+  course1Name:"첫 리치", course2Name:"클래식 삼각 코스", course3Name:"지그재그 맞바람",
+  course4Name:"암초 슬라롬", course5Name:"그랜드 투어",
+  markN:"{n}번 마크", markNShort:"{n}번 마크", finishMark:"피니시 마크", finishShort:"피니시",
+  legUpwind:"맞바람", legReach:"리치", legRun:"러닝",
+  legendRoute:"코스 경로", startPoint:"출발", passTag:"통과 {g}",
+  finLeadLevel:"{n}단계 · {name} 완주했어요 — 통과 등급 {g}. 성적표예요.",
+  finUnlockNext:"🎉 {n}단계가 열렸어요! {g} 이상이면 통과예요.",
+  finUnlockFinal:"🎉 마지막 단계가 열렸어요! 5단계는 S등급만 통과 — 수료증을 받아 가세요!",
+  finNextReady:"{n}단계는 이미 열려 있어요 — {g} 이상이면 통과예요.",
+  finNeedGrade:"{c}단계는 {g} 이상이면 통과예요. 다시 도전해서 올라가세요.",
+  finNeedS:"5단계는 S등급만 통과예요. 다시 도전하세요 — 수료증이 기다리고 있어요!",
+  finCertBanner:"🏆 S등급! 마지막 단계를 통과했어요 — 수료증을 드립니다.",
+  finCertKept:"수료증은 이미 받으셨어요. S등급 한 번 더면 기록이 빛나요!",
+  nextLevel:"다음: {n}단계 ▶", retryLevel:"{n}단계 다시 도전",
+  levelToast:"{n}단계 · {name} — {g} 이상이면 통과!",
+  levelToastFinal:"5단계 · {name} — S등급만 통과, 수료증이 걸려 있어요!",
+  lastMarkToast:"마지막 마크예요 — 힘차게 피니시!",
+  certTitle:"수료증",
+  certBody:"이 수료증은 세일링 시뮬레이터 마크 코스 5단계를 모두 통과하고, 마지막 단계를 S등급으로 완주했음을 증명합니다.",
+  certMeta:"{date} · {score}점 · {time}", certSeal:"S등급",
+  certDownload:"수료증 다운로드 (PNG)",
+  mapSub:"실선이 코스 경로예요. 출발점에서 1·2·3번 마크를 거쳐 피니시까지 이어지니, 항해 전에 택킹 계획을 세워 보세요. 바람은 북쪽에서 불고, 어두운 타원은 남쪽으로 내려오는 거스트예요. 점선은 다음 마크까지의 레이라인(맞바람 ±45°)이에요 — 넘기 전에 택킹하면 한 번에 마크에 닿아요. 해안·섬·암초에 닿으면 느려지니 피해 가세요."
+},
+ja: {
+  courseLevel:"コースレベル", levelShort:"Lv{n}", startLevelCourse:"レベル{n}コース開始",
+  courseInfo:"レベル{n} · {name} — マーク{marks}個 · 約{dist}m · 合格{g}",
+  unlockHint:"合格ランク: Lv1 C · Lv2 C · Lv3 B · Lv4 A · Lv5 S",
+  allLevelsHint:"全5レベル開放 — レベル5でSなら修了証",
+  lockedLevel:"レベル{n}はロック中 — まずレベル{p}に合格しましょう",
+  levelBtnAria:"レベル{n} · {name}", bestGrade:"ベスト {g}", previewAria:"コースルートのプレビュー",
+  course1Name:"ファーストリーチ", course2Name:"クラシック三角", course3Name:"ジグザグ風上",
+  course4Name:"岩礁スラローム", course5Name:"グランドツアー",
+  markN:"マーク{n}", markNShort:"マーク{n}", finishMark:"フィニッシュ", finishShort:"フィニッシュ",
+  legUpwind:"風上", legReach:"リーチ", legRun:"ラン",
+  legendRoute:"コースルート", startPoint:"スタート", passTag:"合格 {g}",
+  finLeadLevel:"レベル{n} · {name}完走 — 合格ランク{g}。成績表です。",
+  finUnlockNext:"🎉 レベル{n}が開きました！{g}以上で合格です。",
+  finUnlockFinal:"🎉 最終レベルが開きました！レベル5はSランクのみ合格 — 修了証を手に入れよう！",
+  finNextReady:"レベル{n}はすでに開いています — {g}以上で合格です。",
+  finNeedGrade:"レベル{c}は{g}以上で合格です。もう一度挑戦しましょう。",
+  finNeedS:"レベル5はSランクのみ合格です。もう一度挑戦 — 修了証が待っています！",
+  finCertBanner:"🏆 Sランク！最終レベル合格 — 修了証です。",
+  finCertKept:"修了証はすでに取得済みです。もう一度Sで記録を磨きましょう！",
+  nextLevel:"次: レベル{n} ▶", retryLevel:"レベル{n}再挑戦",
+  levelToast:"レベル{n} · {name} — {g}以上で合格！",
+  levelToastFinal:"レベル5 · {name} — Sランクのみ合格、修了証がかかっています！",
+  lastMarkToast:"最後のマーク — 力強くフィニッシュ！",
+  certTitle:"修了証",
+  certBody:"セーリングシミュレーターのマークコース全5レベルに合格し、最終レベルをSランクで完走したことを証明します。",
+  certMeta:"{date} · {score}点 · {time}", certSeal:"Sランク",
+  certDownload:"修了証をダウンロード (PNG)",
+  mapSub:"実線がコースルートです。スタートからマーク1・2・3…を経てフィニッシュまでつながるので、出航前にタックの計画を立てましょう。風は北から吹き、濃い楕円は南へ下るガストです。破線は次のマークへのレイライン（風上±45°）— 越える前にタックすれば一回でマークに届きます。海岸・島・岩礁に触れると遅くなるので避けましょう。"
+},
+de: {
+  courseLevel:"Kursstufe", levelShort:"St.{n}", startLevelCourse:"Stufe {n} starten",
+  courseInfo:"Stufe {n} · {name} — {marks} Marken · ca. {dist}m · Ziel {g}",
+  unlockHint:"Zielnoten: St.1 C · St.2 C · St.3 B · St.4 A · St.5 S",
+  allLevelsHint:"Alle 5 Stufen offen — S auf Stufe 5 bringt das Zertifikat",
+  lockedLevel:"Stufe {n} gesperrt — bestehe zuerst Stufe {p}",
+  levelBtnAria:"Stufe {n} · {name}", bestGrade:"Best {g}", previewAria:"Kursroute Vorschau",
+  course1Name:"Erster Reach", course2Name:"Klassisches Dreieck", course3Name:"Zickzack gegen den Wind",
+  course4Name:"Fels-Slalom", course5Name:"Große Runde",
+  markN:"Marke {n}", markNShort:"Marke {n}", finishMark:"Zielmarke", finishShort:"Ziel",
+  legUpwind:"Gegenwind", legReach:"Reach", legRun:"Vorwind",
+  legendRoute:"Kursroute", startPoint:"Start", passTag:"Ziel {g}",
+  finLeadLevel:"Stufe {n} · {name} geschafft — Zielnote {g}. Hier ist dein Zeugnis.",
+  finUnlockNext:"🎉 Stufe {n} geöffnet! Mit {g} oder besser bestehst du sie.",
+  finUnlockFinal:"🎉 Letzte Stufe geöffnet! Stufe 5 besteht nur mit S — hol dir das Zertifikat!",
+  finNextReady:"Stufe {n} ist bereits offen — mit {g} oder besser bestehst du sie.",
+  finNeedGrade:"Stufe {c} besteht mit {g} oder besser. Segle noch einmal und steig auf.",
+  finNeedS:"Stufe 5 besteht nur mit S. Segle noch einmal — das Zertifikat wartet!",
+  finCertBanner:"🏆 Note S! Letzte Stufe bestanden — hier ist dein Zertifikat.",
+  finCertKept:"Das Zertifikat hast du schon. Ein weiteres S poliert den Rekord!",
+  nextLevel:"Weiter: Stufe {n} ▶", retryLevel:"Stufe {n} wiederholen",
+  levelToast:"Stufe {n} · {name} — {g} oder besser besteht!",
+  levelToastFinal:"Stufe 5 · {name} — nur S besteht, das Zertifikat wartet!",
+  lastMarkToast:"Letzte Marke voraus — stark ins Ziel!",
+  certTitle:"Abschlusszertifikat",
+  certBody:"Hiermit wird bescheinigt, dass alle fünf Stufen des Markenkurses im Sailing Simulator bestanden wurden und die letzte Stufe mit der Note S abgeschlossen wurde.",
+  certMeta:"{date} · {score} Punkte · {time}", certSeal:"NOTE S",
+  certDownload:"Zertifikat herunterladen (PNG)",
+  mapSub:"Die durchgezogene Linie ist die Kursroute: Start, dann Marken 1, 2, 3… bis ins Ziel — plane deine Wenden entlang der Linie, bevor du lossegelst. Der Wind kommt aus Norden, die dunkleren Ellipsen sind Böen auf dem Weg nach Süden. Die gestrichelten Linien sind die Anliegelinien zur nächsten Marke (gegen den Wind ±45°) — wende, bevor du eine kreuzt. Ufer, Inseln und Felsen bremsen dich, also Abstand halten."
+},
+es: {
+  courseLevel:"Nivel del recorrido", levelShort:"Nv{n}", startLevelCourse:"Empezar nivel {n}",
+  courseInfo:"Nivel {n} · {name} — {marks} balizas · unos {dist}m · meta {g}",
+  unlockHint:"Notas para pasar: Nv1 C · Nv2 C · Nv3 B · Nv4 A · Nv5 S",
+  allLevelsHint:"Los 5 niveles abiertos — la S en el nivel 5 da el certificado",
+  lockedLevel:"Nivel {n} bloqueado — primero supera el nivel {p}",
+  levelBtnAria:"Nivel {n} · {name}", bestGrade:"Mejor {g}", previewAria:"Vista previa de la ruta",
+  course1Name:"Primer través", course2Name:"Triángulo clásico", course3Name:"Zigzag en ceñida",
+  course4Name:"Eslalon de rocas", course5Name:"Gran vuelta",
+  markN:"Baliza {n}", markNShort:"Baliza {n}", finishMark:"Baliza de llegada", finishShort:"Llegada",
+  legUpwind:"Ceñida", legReach:"Través", legRun:"Popa",
+  legendRoute:"Ruta del recorrido", startPoint:"Salida", passTag:"Meta {g}",
+  finLeadLevel:"Nivel {n} · {name} completado — nota para pasar: {g}. Aquí está tu informe.",
+  finUnlockNext:"🎉 ¡Nivel {n} desbloqueado! Pásalo con {g} o mejor.",
+  finUnlockFinal:"🎉 ¡Nivel final desbloqueado! El nivel 5 solo se pasa con S — ¡gana el certificado!",
+  finNextReady:"El nivel {n} ya está abierto — pásalo con {g} o mejor.",
+  finNeedGrade:"El nivel {c} se pasa con {g} o mejor. Repítelo y sube.",
+  finNeedS:"El nivel 5 solo se pasa con S. Repítelo — ¡el certificado te espera!",
+  finCertBanner:"🏆 ¡Nota S! Nivel final superado — aquí está tu certificado.",
+  finCertKept:"Ya tienes el certificado. ¡Otra S pule el récord!",
+  nextLevel:"Siguiente: nivel {n} ▶", retryLevel:"Repetir nivel {n}",
+  levelToast:"Nivel {n} · {name} — ¡con {g} o mejor pasas!",
+  levelToastFinal:"Nivel 5 · {name} — solo pasa la S, ¡el certificado es tuyo!",
+  lastMarkToast:"Última baliza — ¡termina con fuerza!",
+  certTitle:"Certificado de finalización",
+  certBody:"Se certifica que se han superado los cinco niveles del recorrido de balizas del Sailing Simulator, terminando el nivel final con la nota S.",
+  certMeta:"{date} · {score} puntos · {time}", certSeal:"NOTA S",
+  certDownload:"Descargar certificado (PNG)",
+  mapSub:"La línea continua es la ruta del recorrido: salida, luego balizas 1, 2, 3… hasta la llegada — planifica tus viradas antes de navegar. El viento sopla del norte y las elipses oscuras son rachas que bajan al sur. Las líneas discontinuas son las laylines a la siguiente baliza (ceñida ±45°): vira antes de cruzar una y llegarás en una sola bordada. La costa, las islas y las rocas te frenan, mantente alejado."
+},
+zh: {
+  courseLevel:"赛程等级", levelShort:"{n}级", startLevelCourse:"开始{n}级赛程",
+  courseInfo:"{n}级 · {name} — {marks}个航标 · 约{dist}m · 通过{g}",
+  unlockHint:"通过等级：1级 C · 2级 C · 3级 B · 4级 A · 5级 S",
+  allLevelsHint:"5级全部开放 — 5级S级得证书",
+  lockedLevel:"{n}级已锁定 — 先通过{p}级",
+  levelBtnAria:"{n}级 · {name}", bestGrade:"最佳 {g}", previewAria:"赛程路线预览",
+  course1Name:"初次横风", course2Name:"经典三角", course3Name:"之字迎风",
+  course4Name:"礁石回转", course5Name:"大环线",
+  markN:"{n}号标", markNShort:"{n}号标", finishMark:"终点标", finishShort:"终点",
+  legUpwind:"迎风", legReach:"横风", legRun:"顺风",
+  legendRoute:"赛程路线", startPoint:"出发", passTag:"通过 {g}",
+  finLeadLevel:"{n}级 · {name}完成 — 通过等级{g}。这是你的成绩单。",
+  finUnlockNext:"🎉 {n}级已解锁！{g}或更好即可通过。",
+  finUnlockFinal:"🎉 最后一级已解锁！5级只有S级才能通过 — 赢得证书！",
+  finNextReady:"{n}级已经开放 — {g}或更好即可通过。",
+  finNeedGrade:"{c}级以{g}或更好即可通过。再跑一次，向上攀登。",
+  finNeedS:"5级只有S级才能通过。再跑一次 — 证书在等你！",
+  finCertBanner:"🏆 S级！最后一级通过 — 这是你的证书。",
+  finCertKept:"你已经拿到证书了。再拿一次S，刷新纪录！",
+  nextLevel:"下一级：{n}级 ▶", retryLevel:"重跑{n}级",
+  levelToast:"{n}级 · {name} — {g}或更好即可通过！",
+  levelToastFinal:"5级 · {name} — 只有S级通过，证书归你！",
+  lastMarkToast:"最后一个航标 — 有力冲线！",
+  certTitle:"结业证书",
+  certBody:"兹证明已通过帆船模拟器航标赛程全部五级，并以S级成绩完成最后一级。",
+  certMeta:"{date} · {score}分 · {time}", certSeal:"S级",
+  certDownload:"下载证书 (PNG)",
+  mapSub:"实线是赛程路线：出发后依次经过1、2、3号标直到终点 — 出发前先规划路线。风从北方吹来，深色椭圆是向南移动的阵风。虚线是到下一航标的 layline（迎风±45°）— 在越过之前换舷，就能一趟到达。海岸、岛屿和礁石会让船变慢，请避开。"
+}
+};
+var END_COURSE = { en:"End", ko:"종료", ja:"終了", de:"Beenden", es:"Terminar", zh:"结束" };
+Object.keys(END_COURSE).forEach(function (code) {
+  if (I18N_EXTRA[code]) I18N_EXTRA[code].endCourse = END_COURSE[code];
+});
+Object.keys(I18N_EXTRA).forEach(function (code) {
+  if (!I18N[code]) I18N[code] = {};
+  Object.keys(I18N_EXTRA[code]).forEach(function (k) { I18N[code][k] = I18N_EXTRA[code][k]; });
+});
+var HELP_LEVELS = {
+en:["The wind blows from the <b>north</b>. The <b>mark course</b> has <b>5 levels</b>: level 1 is short and gentle, with light wind and forgiving trim. Each next level is <b>longer</b>, has <b>more marks</b> in new places, stronger wind and gusts, and tighter trim — more tacking, gybing and hazard dodging. On the map the <b>solid line</b> joins start → marks 1, 2, 3… → finish, so plan your route before you sail. <b>Free sailing</b> has no destination.","Pass grades climb as you go: <b>C · C · B · A</b>, and the final level passes only with <b>S</b> — that earns a <b>certificate</b>. Tap the minimap at top right for the big map; the boat pauses while you plan."],
+ko:["바람은 <b>북쪽</b>에서 불어요. <b>마크 코스</b>는 <b>5단계</b>예요. 1단계는 짧고 부드러워요 — 바람이 약하고 세일 트림도 너그러워요. 단계가 오를수록 코스가 <b>길어지고</b>, <b>마크가 늘어나며</b> 위치가 바뀌고, 바람과 거스트가 세지고 트림 허용 폭이 좁아져 택킹·자이빙과 암초 피하기가 늘어나요. 지도에서 <b>실선</b>이 출발점 → 1·2·3번 마크 → 피니시까지 이어지니, 항해 전에 항로를 계획해 보세요. <b>자유 항해</b>는 목적지 없이 바람 타는 감각을 익히는 모드예요.","통과 등급은 <b>C · C · B · A</b> 순으로 오르고, 마지막 단계는 <b>S등급만</b> 통과해요 — 통과하면 <b>수료증</b>을 드립니다. 오른쪽 위 미니맵을 누르면 큰 지도가 열리고, 계획을 세우는 동안 배는 멈춰 있어요."],
+ja:["風は<b>北</b>から吹きます。<b>マークコース</b>は<b>5レベル</b>です。レベル1は短く穏やかで、風は弱くトリムも寛容です。レベルが上がるほどコースは<b>長く</b>なり、<b>マークが増えて</b>位置が変わり、風とガストが強くなり、トリムの許容幅が狭くなります。地図の<b>実線</b>がスタート → マーク1・2・3… → フィニッシュをつなぐので、出航前にルートを計画しましょう。<b>フリーセーリング</b>は目的地なしのモードです。","合格ランクは<b>C · C · B · A</b>と上がり、最終レベルは<b>Sランクのみ</b>合格 — 合格すると<b>修了証</b>がもらえます。右上のミニマップで大きな地図が開き、計画中は船が止まります。"],
+de:["Der Wind kommt aus <b>Norden</b>. Der <b>Markenkurs</b> hat <b>5 Stufen</b>: Stufe 1 ist kurz und sanft, mit leichtem Wind und nachsichtigem Trimm. Jede nächste Stufe ist <b>länger</b>, hat <b>mehr Marken</b> an neuen Orten, stärkeren Wind und Böen und engeren Trimm. Auf der Karte verbindet die <b>durchgezogene Linie</b> Start → Marken 1, 2, 3… → Ziel, also plane deine Route vor dem Lossegeln. <b>Freies Segeln</b> hat kein Ziel.","Die Zielnoten steigen: <b>C · C · B · A</b>, und die letzte Stufe besteht nur mit <b>S</b> — dafür gibt es ein <b>Zertifikat</b>. Tippe auf die Minikarte oben rechts für die große Karte; das Boot pausiert beim Planen."],
+es:["El viento sopla del <b>norte</b>. El <b>recorrido de balizas</b> tiene <b>5 niveles</b>: el nivel 1 es corto y suave, con viento flojo y un trim permisivo. Cada nivel siguiente es <b>más largo</b>, tiene <b>más balizas</b> en sitios nuevos, viento y rachas más fuertes y un trim más exigente. En el mapa, la <b>línea continua</b> une salida → balizas 1, 2, 3… → llegada, así que planifica tu ruta antes de navegar. La <b>navegación libre</b> no tiene destino.","Las notas para pasar suben: <b>C · C · B · A</b>, y el nivel final solo se pasa con <b>S</b> — eso gana un <b>certificado</b>. Toca el minimapa de arriba a la derecha para ver el mapa grande; el barco se pausa mientras planificas."],
+zh:["风从<b>北方</b>吹来。<b>航标赛程</b>共有<b>5级</b>：1级短而温和，风力较弱、调帆宽容。级别越高，赛程<b>越长</b>、<b>航标越多</b>且位置不同，风和阵风更强，调帆要求更严。地图上的<b>实线</b>连接出发 → 1、2、3号标 → 终点，出发前先规划路线。<b>自由航行</b>没有目的地。","通过等级逐步提高：<b>C · C · B · A</b>，最后一级只有<b>S级</b>才能通过 — 通过即可获得<b>证书</b>。点右上角小地图打开大地图；规划时船会暂停。"]
+};
+Object.keys(HELP_LEVELS).forEach(function (code) {
+  if (HELP_PAGES[code] && HELP_PAGES[code][0]) {
+    HELP_PAGES[code][0][2] = HELP_LEVELS[code][0];
+    HELP_PAGES[code][0][3] = HELP_LEVELS[code][1];
+  }
+});
+
 var curLang = "en";
 try {
   var savedLang = window.localStorage.getItem("sailing-lang");
@@ -1921,14 +2424,13 @@ function applyLanguage(lang, save) {
   var fin = document.getElementById("finishOverlay");
   if (fin && !fin.classList.contains("hidden")
       && typeof showReport === "function" && typeof reportKind !== "undefined") {
-    var wasRunning = (typeof reportWasRunning !== "undefined") ? reportWasRunning : false;
-    showReport(reportKind);
-    reportWasRunning = wasRunning;
+    showReport(reportKind);   // re-holding "report" is idempotent
   }
   if (typeof updateHUD === "function" && typeof el !== "undefined" && el.speedVal) updateHUD();
   if (typeof updateSliderUI === "function" && typeof el !== "undefined" && el.rudderThumb)
     updateSliderUI(0);
   if (typeof measureLayout === "function") measureLayout();
+  if (typeof renderLevelPickers === "function") renderLevelPickers();
 }
 
 /* ================= Sailing simulation =================
@@ -1950,13 +2452,133 @@ var KN = 0.514444;              // knots -> m/s
 var WIND_FROM = 0;              // compass rad, wind comes FROM north
 var WIND_KN = 12;
 var TIME_SCALE = 1.35;          // gentle game pacing
-var MARKS = [
-  { x: 0,    y: 135, key: "mark1" },
-  { x: 150,  y: 55,  key: "mark2" },
-  { x: 60,   y: -120, key: "mark3" },
-  { x: -70,  y: -30, key: "mark4" }
+/* ===== Mark course: 5 challenge levels =====
+   Pass grades climb C / C / B / A / S — the final level passes only
+   with S and awards a certificate. Each next level is longer, adds
+   a mark, moves every mark, and sails harder: stronger base wind,
+   stronger and more frequent gusts with bigger shifts, and a
+   narrower trim tolerance (trimTol scales the sail-efficiency
+   curve and the green optimal zones). Level 1 is short and gentle:
+   light wind, faint gusts, very forgiving trim, wide rounding.
+   Best grades, the unlocked level and the certificate are
+   remembered like the language/music settings.
+   Start is always (0,0); the last mark of each course is the finish. */
+var COURSES = [
+  { nameKey: "course1Name", pass: "C",                       // ~275 m, 3 marks, gentle
+    wind: 8.5, gust: 0.30, gustGap: [18, 30], gustMax: 2, shift: 2,   trimTol: 1.80, roundR: 26,
+    marks: [ { x: 70, y: 55 }, { x: 85, y: -55 }, { x: 10, y: -70 } ] },
+  { nameKey: "course2Name", pass: "C",                       // ~510 m, 4 marks, classic triangle
+    wind: 9.5, gust: 0.50, gustGap: [14, 24], gustMax: 3, shift: 3.5, trimTol: 1.45, roundR: 22,
+    marks: [ { x: 80, y: 80 }, { x: -45, y: 120 }, { x: -80, y: -25 }, { x: 30, y: -65 } ] },
+  { nameKey: "course3Name", pass: "B",                       // ~725 m, 5 marks, zigzag upwind
+    wind: 10.5, gust: 0.75, gustGap: [10, 18], gustMax: 4, shift: 5,  trimTol: 1.15, roundR: 19,
+    marks: [ { x: -70, y: 110 }, { x: 85, y: 150 }, { x: 120, y: 20 },
+             { x: -30, y: -80 }, { x: -110, y: 10 } ] },
+  { nameKey: "course4Name", pass: "A",                       // ~935 m, 6 marks, slalom past rocks
+    wind: 11.5, gust: 0.95, gustGap: [8, 15], gustMax: 5, shift: 6.5, trimTol: 0.95, roundR: 16,
+    marks: [ { x: 75, y: 140 }, { x: -110, y: 165 }, { x: -150, y: 30 },
+             { x: -20, y: -95 }, { x: 110, y: -140 }, { x: 150, y: -15 } ] },
+  { nameKey: "course5Name", pass: "S",                       // ~1170 m, 7 marks, grand tour
+    wind: 12.5, gust: 1.15, gustGap: [6, 12], gustMax: 6, shift: 8,   trimTol: 0.80, roundR: 14,
+    marks: [ { x: -95, y: 160 }, { x: 110, y: 195 }, { x: 165, y: 85 },
+             { x: 45, y: -75 }, { x: -115, y: -140 }, { x: -145, y: -10 },
+             { x: -30, y: 80 } ] }
 ];
-var ROUND_R = 16;               // mark rounding radius (m)
+/* free sailing sits between levels 2 and 3 */
+var FREE_DIFF = { wind: 10, gust: 0.65, gustGap: [11, 19], gustMax: 4, shift: 4.5, trimTol: 1.25, roundR: 18 };
+function diffFor(mode, level) { return mode === "course" ? COURSES[level - 1] : FREE_DIFF; }
+function curDiff() { return diffFor(S ? S.mode : "course", curLevel); }
+function passGradeOf(level) { return COURSES[level - 1].pass; }
+var MAX_MARKS = 7;
+function loadProgress() {
+  var d = { unlocked: 1, selected: 1, best: {}, cert: false };
+  try {
+    var raw = window.localStorage.getItem("sailing-progress");
+    if (raw) {
+      var o = JSON.parse(raw);
+      if (o && typeof o === "object") {
+        d.unlocked = clamp(Math.round(o.unlocked) || 1, 1, COURSES.length);
+        d.selected = clamp(Math.round(o.selected) || 1, 1, d.unlocked);
+        d.cert = o.cert === true;
+        if (o.best && typeof o.best === "object") {
+          for (var i = 1; i <= COURSES.length; i++)
+            if (["S", "A", "B", "C"].indexOf(o.best[i]) >= 0) d.best[i] = o.best[i];
+        }
+      }
+    }
+  } catch (err) {}
+  return d;
+}
+var progress = loadProgress();
+var curLevel = 1;   // main screen always starts the course at level 1
+var MARKS = COURSES[curLevel - 1].marks;
+var lastFinishResult = null;
+function saveProgress() {
+  progress.selected = curLevel;
+  try { window.localStorage.setItem("sailing-progress", JSON.stringify(progress)); } catch (err) {}
+}
+function courseName(level) { return t(COURSES[level - 1].nameKey); }
+function courseDistance(level) {
+  var pts = [{ x: 0, y: 0 }].concat(COURSES[level - 1].marks), d = 0;
+  for (var i = 1; i < pts.length; i++) d += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  return Math.round(d / 5) * 5;
+}
+function gradeRank(g) { return { C: 1, B: 2, A: 3, S: 4 }[g] || 0; }
+/* record a finished course: best grade, unlock next on a pass
+   (grade >= this level's pass grade: C/C/B/A/S), certificate on S */
+function recordFinishProgress(grade) {
+  var pass = passGradeOf(curLevel);
+  var passed = gradeRank(grade) >= gradeRank(pass);
+  var newly = false;
+  var alreadyOpen = progress.unlocked > curLevel;
+  if (!progress.best[curLevel] || gradeRank(grade) > gradeRank(progress.best[curLevel]))
+    progress.best[curLevel] = grade;
+  if (passed && curLevel === progress.unlocked && progress.unlocked < COURSES.length) {
+    progress.unlocked = curLevel + 1;
+    newly = true;
+  }
+  var cert = curLevel === COURSES.length && grade === "S";
+  var newlyCert = cert && !progress.cert;
+  if (cert) progress.cert = true;
+  saveProgress();
+  if (typeof renderLevelPickers === "function") renderLevelPickers();
+  return { grade: grade, level: curLevel, passGrade: pass, passed: passed,
+           newlyUnlocked: newly, alreadyOpen: alreadyOpen,
+           cert: cert, newlyCert: newlyCert, certHeld: progress.cert,
+           nextLevel: curLevel < COURSES.length ? curLevel + 1 : null,
+           /* Replaying an earlier level below its pass grade must not
+              re-lock a next level that was already unlocked. */
+           nextOpen: curLevel < COURSES.length && (progress.unlocked > curLevel || passed) };
+}
+function markLabel(i, short) {
+  if (i >= MARKS.length - 1) return t(short ? "finishShort" : "finishMark");
+  if (short) return t("markNShort", { n: i + 1 });
+  var prev = i === 0 ? { x: 0, y: 0 } : MARKS[i - 1];
+  var brg = Math.abs(Math.atan2(MARKS[i].x - prev.x, MARKS[i].y - prev.y) / DEG);
+  var leg = brg <= 60 ? "legUpwind" : brg <= 125 ? "legReach" : "legRun";
+  return t("markN", { n: i + 1 }) + " · " + t(leg);
+}
+function selectLevel(level, startNow) {
+  level = clamp(Math.round(level) || 1, 1, COURSES.length);
+  if (level > progress.unlocked) return false;
+  curLevel = level;
+  MARKS = COURSES[curLevel - 1].marks;
+  lastFinishResult = null;
+  saveProgress();
+  if (typeof syncMarkObjects === "function") syncMarkObjects();
+  if (typeof updateProgressDots === "function" && typeof el !== "undefined" && el.progressDots)
+    updateProgressDots();
+  renderLevelPickers();
+  if (startNow) {
+    ensureSailAudio();
+    document.getElementById("startOverlay").classList.add("hidden");
+    if (typeof setOptionsOpen === "function") setOptionsOpen(false);
+    reset("course", true);
+  }
+  return true;
+}
+function renderLevelPickers() { /* no picker UI: sequential progression */ }
+/* mark rounding radius is per level: COURSES[].roundR */
 /* Sailing area: a bay bounded by shoreline on every side (metres, north up). */
 var BOUNDS = { minX: -280, maxX: 280, minY: -240, maxY: 280 };
 var ROCKS = [
@@ -1987,14 +2609,17 @@ var BOOM_TABLE = [[0,2],[30,5],[40,14],[50,30],[65,45],[85,60],[115,75],[180,87]
    e > 0: eased too far, sail luffs and drive falls off.
    e < 0: sheeted too hard, sail stalls (drive falls, heel rises). */
 function effCurve(e) {
-  var a = Math.abs(e);
-  if (a <= 4) return 1;
-  if (e > 0) return Math.exp(-Math.pow((a - 4) / 40, 2));
-  return Math.exp(-Math.pow((a - 4) / 52, 1.35));
+  /* trimTol: >1 early levels forgive sloppy trim, <1 late levels
+     demand precision — the whole curve widens/narrows with it */
+  var tol = curDiff().trimTol, a = Math.abs(e), flat = 4 * tol;
+  if (a <= flat) return 1;
+  if (e > 0) return Math.exp(-Math.pow((a - flat) / (40 * tol), 2));
+  return Math.exp(-Math.pow((a - flat) / (52 * tol), 1.35));
 }
 
 var S = null; // state
 function freshState(mode) {
+  var d0 = diffFor(mode, curLevel);
   return {
     mode: mode, running: false, finished: false,
     x: 0, y: 0, heading: 52 * DEG, speed: 4.2,       // close-hauled, port tack
@@ -2009,9 +2634,10 @@ function freshState(mode) {
     mainStatus: "optimal", jibStatus: "optimal",
     blanket: 0, backed: 0, overMain: 0, overJib: 0,
     heelDeg: 12, twaDeg: 52, relDeg: 52, awaDeg: 37, awsKn: 14, luff: 0,
-    windKn: 10.6, windShiftDeg: 0, gustExtra: 0, gustLevel: 0, gustApproach: false,
-    gusts: seedGusts(), gustTimer: 9,
+    windKn: d0.wind, windShiftDeg: 0, gustExtra: 0, gustLevel: 0, gustApproach: false,
+    gusts: seedGusts(), gustTimer: Math.max(9, d0.gustGap[0] * 0.8),
     time: 0, distance: 0, markIdx: 0, manoeuvres: 0,
+    level: curLevel, progressRecorded: false,
     lastTackSide: 1, prevRelSign: 1, wake: [], wakeTimer: 0, simT: 0,
     hazardMsg: "", hazardUntil: 0, hazardCooldown: 0,
     targetKn: 0, pct: null, vmgKn: 0, vxKn: 0, vyKn: 0,
@@ -2019,6 +2645,30 @@ function freshState(mode) {
   };
 }
 S = freshState("course");
+
+/* ================= pause holds =================
+   One place decides whether the game simulates. Every screen that
+   pauses takes a named hold — the main screen before a sail starts
+   ("start"), the big map, the options popup, the ? help cards and
+   the mid-sail report — and the boat sails only when a sail has
+   started, is not finished, and no hold is active. Holds stack:
+   opening the map or help from inside options keeps the game
+   paused, and closing one popup can never resume it behind
+   another. While paused, physics, the clock, the wind/gusts and
+   the controls all freeze (only gentle ambient motion — water,
+   bobbing, wildlife — carries on, as it always has behind the map). */
+var pauseHolds = { start: true };   // main screen: paused until a sail starts
+var sailStarted = false;
+function gamePaused() {
+  for (var k in pauseHolds) if (pauseHolds[k]) return true;
+  return false;
+}
+function syncRunning() {
+  if (S) S.running = sailStarted && !S.finished && !gamePaused();
+}
+function holdPause(reason) { pauseHolds[reason] = true; syncRunning(); }
+function releasePause(reason) { delete pauseHolds[reason]; syncRunning(); }
+syncRunning();
 
 /* ================= gusts (cat's paws) =================
    Gust areas spawn upwind (north) and travel downwind across the
@@ -2051,7 +2701,8 @@ function gustFieldAt(x, y) {
     extra += g.strength * infl;
     shiftW += g.shift * infl; wSum += infl;
   }
-  return { extra: Math.min(extra, 9.5), shift: wSum > 0.02 ? shiftW / wSum : 0 };
+  var d = curDiff();
+  return { extra: Math.min(extra * d.gust, 10.5), shift: (wSum > 0.02 ? shiftW / wSum : 0) * (d.shift / 5) };
 }
 function spawnGust() {
   var strength = 4 + Math.random() * 5;
@@ -2075,14 +2726,15 @@ function updateGusts(dt) {
   }
   S.gustTimer -= dt;
   if (S.gustTimer <= 0) {
-    if (S.gusts.length < 6) spawnGust();
-    S.gustTimer = 7 + Math.random() * 9;             // gaps leave real lulls
+    var d = curDiff();
+    if (S.gusts.length < d.gustMax) spawnGust();
+    S.gustTimer = lerp(d.gustGap[0], d.gustGap[1], Math.random());  // gaps leave real lulls
   }
   sampleWind(dt);
 }
 function sampleWind(dt) {
   var field = gustFieldAt(S.x, S.y);
-  var ambient = 10.3 + 0.7 * Math.sin(S.simT * 0.11) + 0.4 * Math.sin(S.simT * 0.043 + 1.7);
+  var ambient = curDiff().wind + 0.7 * Math.sin(S.simT * 0.11) + 0.4 * Math.sin(S.simT * 0.043 + 1.7);
   var target = ambient + field.extra;
   var k = 1 - Math.exp(-dt / 1.35);
   S.windKn += (target - S.windKn) * k;
@@ -2092,7 +2744,7 @@ function sampleWind(dt) {
   S.gustApproach = false;
   for (var i = 0; i < S.gusts.length; i++) {
     var g = S.gusts[i], dy = g.y - S.y;
-    if (g.strength >= 5.5 && dy > 16 && dy < 88 && Math.abs(g.x - S.x) < g.rx * 0.95
+    if (g.strength * curDiff().gust >= 4.2 && dy > 16 && dy < 88 && Math.abs(g.x - S.x) < g.rx * 0.95
         && field.extra < 2.5 && gustFade(g) > 0.4) { S.gustApproach = true; break; }
   }
 }
@@ -2201,11 +2853,11 @@ function computeReport() {
   var speedPart = avgPct === null ? 60 : clamp(avgPct, 0, 100);
   var trimPart = trimAvg === null ? 70 : trimAvg;
   var manPart = E.manoeuvres.length
-    ? clamp(100 - avgLoss(E.manoeuvres) * 26 - (avgRecovery === null ? 12 : Math.max(0, avgRecovery - 5) * 2.2), 15, 100)
-    : 82;
-  var nogoPart = clamp(100 - nogoSec * 4, 0, 100);
+    ? clamp(100 - avgLoss(E.manoeuvres) * 20 - (avgRecovery === null ? 10 : Math.max(0, avgRecovery - 5) * 1.8), 20, 100)
+    : 85;
+  var nogoPart = clamp(100 - nogoSec * 3, 0, 100);
   var score = Math.round(0.45 * speedPart + 0.30 * trimPart + 0.15 * manPart + 0.10 * nogoPart);
-  var grade = score >= 92 ? "S" : score >= 85 ? "A" : score >= 75 ? "B" : "C";
+  var grade = score >= 90 ? "S" : score >= 82 ? "A" : score >= 72 ? "B" : "C";
   var weak = [["speed", speedPart], ["trim", trimPart], ["man", manPart], ["nogo", nogoPart]]
     .sort(function (a, b) { return a[1] - b[1]; })[0][0];
   var comment;
@@ -2236,8 +2888,8 @@ function coachCandidate() {
   if (S.gustApproach) return { key: "gustSoon", urgent: true, msg: t("coach_gustSoon") };
   if (S.overMain > 0.45) return { key: "mainStall", msg: t("coach_mainStall") };
   if (S.overJib > 0.45) return { key: "jibStall", msg: t("coach_jibStall") };
-  if (S.flutterMain > 0.45 && S.eMain > 16) return { key: "mainLuff", msg: t("coach_mainLuff") };
-  if (S.flutterJib > 0.45 && S.eJib > 16) return { key: "jibLuff", msg: t("coach_jibLuff") };
+  if (S.flutterMain > 0.45 && S.eMain > 16 * curDiff().trimTol) return { key: "mainLuff", msg: t("coach_mainLuff") };
+  if (S.flutterJib > 0.45 && S.eJib > 16 * curDiff().trimTol) return { key: "jibLuff", msg: t("coach_jibLuff") };
   if (S.blanket > 0.4) return { key: "blanket", msg: t("coach_blanket") };
   if (Math.abs(S.heelDeg) > 18.5) return { key: "heel", msg: t("coach_heel") };
   if (S.pct !== null && S.pct >= 95) return { key: "praise", msg: t("coach_praise", { pct: Math.round(S.pct) }) };
@@ -2321,13 +2973,14 @@ function stepOnce(dt) {
   S.effMain = effMain; S.effJib = effJib;
   var drive = clamp(0.62 * effMain + 0.38 * effJib, 0, 1.02);
   S.drive = drive;
-  S.overMain = clamp((-eMain - 6) / 45, 0, 1);
-  S.overJib = backed > 0.5 ? 0 : clamp((-eJib - 6) / 45, 0, 1);
-  S.flutterMain = clamp(Math.max(S.luff, (eMain - 5) / 28), 0, 1);
-  S.flutterJib = clamp(Math.max(S.luff * 0.9, (eJib - 5) / 28, backed * 0.75, blanket * 0.95), 0, 1);
-  S.mainStatus = twa < 42 ? "nogo" : (eMain > 12 ? "luff" : (eMain < -14 ? "stall" : "optimal"));
+  var tol = curDiff().trimTol;
+  S.overMain = clamp((-eMain - 6 * tol) / (45 * tol), 0, 1);
+  S.overJib = backed > 0.5 ? 0 : clamp((-eJib - 6 * tol) / (45 * tol), 0, 1);
+  S.flutterMain = clamp(Math.max(S.luff, (eMain - 5 * tol) / (28 * tol)), 0, 1);
+  S.flutterJib = clamp(Math.max(S.luff * 0.9, (eJib - 5 * tol) / (28 * tol), backed * 0.75, blanket * 0.95), 0, 1);
+  S.mainStatus = twa < 42 ? "nogo" : (eMain > 12 * tol ? "luff" : (eMain < -14 * tol ? "stall" : "optimal"));
   S.jibStatus = backed > 0.5 ? "backed" : (blanket > 0.35 ? "blanket" :
-    (twa < 42 ? "nogo" : (eJib > 12 ? "luff" : (eJib < -14 ? "stall" : "optimal"))));
+    (twa < 42 ? "nogo" : (eJib > 12 * tol ? "luff" : (eJib < -14 * tol ? "stall" : "optimal"))));
 
   /* steering: turn rate scales with speed — no steerage when stopped.
      Sail balance adds helm: over-sheeted main rounds her up, a backed
@@ -2430,13 +3083,11 @@ function stepOnce(dt) {
   /* marks */
   if (S.mode === "course" && !S.finished && S.markIdx < MARKS.length) {
     var m = MARKS[S.markIdx];
-    if (Math.hypot(m.x - S.x, m.y - S.y) < ROUND_R) {
+    if (Math.hypot(m.x - S.x, m.y - S.y) < curDiff().roundR) {
       S.markIdx++;
       if (S.markIdx >= MARKS.length) {
         S.finished = true; S.running = false;
         showFinish();
-      } else {
-        showToast(t("markPassed", { n: S.markIdx }));
       }
       updateProgressDots();
     }
@@ -2512,7 +3163,9 @@ var SMALL_BUOYS = [];
     var bx = (hash2(i, 41) - .5) * 500, by = 20 + (hash2(i, 97) - .5) * 460;
     if (Math.hypot(bx, by) < 55) continue;
     if (bx < BOUNDS.minX + 30 || bx > BOUNDS.maxX - 30 || by < BOUNDS.minY + 30 || by > BOUNDS.maxY - 30) continue;
-    var blocked = MARKS.some(function (m) { return Math.hypot(m.x - bx, m.y - by) < 42; })
+    var blocked = COURSES.some(function (c) {
+        return c.marks.some(function (m) { return Math.hypot(m.x - bx, m.y - by) < 42; });
+      })
       || ISLANDS.some(function (isl) { return Math.hypot(isl.x - bx, isl.y - by) < isl.r * 0.62 + 20; })
       || ROCKS.some(function (r) { return Math.hypot(r.x - bx, r.y - by) < r.r + 26; });
     if (!blocked) SMALL_BUOYS.push({ x: bx, y: by, green: i % 2 === 0 });
@@ -2524,15 +3177,152 @@ var SMALL_BUOYS = [];
    Same physics/controls as the 2D version; only the view changes.
    World: x = east (m), y = north (m). Three: x = east, z = -north.
    Boat local: bow toward -z, starboard +x, up +y.                  */
-var camMode = 0;                       // 0 chase, 1 side, 2 top
-/* camera names come from t("camName0..2") */
+var camMode = 0;                       // 0 chase, 1 side, 2 top, 3 dynamic
+try {
+  var savedCam = parseInt(window.localStorage.getItem("sailing-cam"), 10);
+  if (savedCam >= 0 && savedCam <= 3) camMode = savedCam;
+} catch (err) {}
+/* camera names come from t("camName0..3") */
+/* Dynamic camera: a little director that picks chase / top
+   to suit the moment instead of staying on one shot. The side
+   shot is manual-only — dynamic never uses it.
+     top   — nearing a mark (see the rounding and the laylines),
+             stuck in the no-go zone, or in shallow water / aground
+             (see the way back out); also half of the scenic
+             alternation on a long hands-off free sail
+     chase — everything else: the start screen and the finish,
+             just after rounding a mark, through a tack or gybe,
+             in a gust or heavy heel, on a broad reach / run,
+             ordinary upwind and reaching work, and when dolphins
+             or a whale are alongside / ahead to be seen
+   Switches are slow and deliberate, in three tiers:
+     urgent (hazard, finish)      — taken after 0.4 s, may cut a
+                                    hold at 2 s
+     event (mark rounded, tack /  — taken after 1 s sustained,
+       gybe, no-go, wildlife)       may cut a hold at 5 s
+     ambient (gust, downwind,     — taken after 2.2 s sustained,
+       cruise, idle, mark near)     each shot held at least 10 s
+   Every continuous trigger is a latch with separate enter/exit
+   thresholds (hysteresis), so a value hovering on one boundary —
+   heel around its upwind level, TWA around a broad reach, mark
+   distance while tacking toward it — cannot flip the desired
+   shot back and forth. On top of that, returning to the shot
+   just left within 20 s needs a long sustained want (7 s
+   ambient, 3.5 s event), which kills A-B-A-B ping-pong even
+   when two situations genuinely alternate. The move itself is
+   a ~4 s smoothstep blend between shot poses (see render3D),
+   not a quick swing. */
+var dynShot = 0, dynReason = "cruise";
+var dynClock = 0, dynShotT = 99;       // seconds on the current shot
+var dynPending = -1, dynPendingT = 0;  // wanted shot + how long wanted
+var dynEventUntil = -1, dynEventReason = "";
+var dynMarkIdx = 0, dynManoeuvres = 0;
+var dynPrevShot = -1, dynPrevLeftAt = -99;  // anti ping-pong memory
+var dynLatch = { nogo: false, mark: false, gust: false, downwind: false };
+var dynLatchMarkIdx = -1;
+/* shot-change blend (render3D): the pose on screen when the
+   director switches, kept as forward/right/up offsets from the
+   boat so it tracks her while the blend eases to the new shot */
+var prevEffCam = -1, dynTransT = 1, dynTransDur = 4, dynTransFrom = null;
+var camSideSm = 1, lastEffCamAny = -1;  // smoothed side sign; last shot shown
+function resetDynamicCam() {
+  dynShot = 0; dynReason = "cruise"; dynShotT = 99;
+  dynPending = -1; dynPendingT = 0; dynEventUntil = -1;
+  dynPrevShot = -1; dynPrevLeftAt = -99;
+  dynLatch = { nogo: false, mark: false, gust: false, downwind: false };
+  dynLatchMarkIdx = -1;
+  dynMarkIdx = S ? S.markIdx : 0;
+  dynManoeuvres = S ? S.manoeuvres : 0;
+}
+function dynDesired() {
+  if (document.body && document.body.classList.contains("atStart"))
+    return { shot: 0, reason: "start", tier: "event" };
+  if (S.finished) return { shot: 0, reason: "finish", tier: "urgent" };
+  if (!S.running) return { shot: dynShot, reason: "hold" };  // map/help pause: stay put
+  /* latches first, so every trigger keeps its state even while a
+     higher-priority shot is on screen. Enter/exit thresholds are
+     far apart: heel sits near 17° on an ordinary upwind leg, so
+     the gust shot now needs a real gust (heel past 20.5°) and
+     only lets go once she is back under 16.5° and the gust has
+     passed; likewise TWA, speed and mark distance. */
+  if (dynLatch.nogo) {
+    if (S.twaDeg > 54 || S.speed > 3.4) dynLatch.nogo = false;
+  } else if (S.twaDeg < 42 && S.speed < 2.2) dynLatch.nogo = true;
+  var markDist = Infinity;
+  if (S.mode === "course" && S.markIdx < MARKS.length) {
+    var m = MARKS[S.markIdx];
+    markDist = Math.hypot(m.x - S.x, m.y - S.y);
+    if (dynLatchMarkIdx !== S.markIdx) { dynLatchMarkIdx = S.markIdx; dynLatch.mark = false; }
+    if (dynLatch.mark) { if (markDist > 72) dynLatch.mark = false; }
+    else if (markDist < 48) dynLatch.mark = true;
+  } else dynLatch.mark = false;
+  if (dynLatch.gust) {
+    if (!S.gustApproach && S.gustLevel < 0.30 && Math.abs(S.heelDeg) < 16.5)
+      dynLatch.gust = false;
+  } else if (S.gustApproach || S.gustLevel > 0.55 || Math.abs(S.heelDeg) > 20.5)
+    dynLatch.gust = true;
+  if (dynLatch.downwind) { if (S.twaDeg < 100) dynLatch.downwind = false; }
+  else if (S.twaDeg >= 114) dynLatch.downwind = true;
+
+  if (S.simT < S.hazardUntil) return { shot: 2, reason: "hazard", tier: "urgent" };
+  if (dynLatch.nogo) return { shot: 2, reason: "nogo", tier: "event" };
+  if (dynLatch.mark)
+    return { shot: 2, reason: "mark",
+             tier: markDist < curDiff().roundR + 14 ? "event" : "ambient" };
+  if (dynClock < dynEventUntil) return { shot: 0, reason: dynEventReason, tier: "event" };
+  if ((typeof whaleVisit !== "undefined" && whaleVisit.active) ||
+      (typeof dolphinPod !== "undefined" && dolphinPod.active))
+    return { shot: 0, reason: "wildlife", tier: "event" };
+  if (dynLatch.gust) return { shot: 0, reason: "gust", tier: "ambient" };
+  if (S.mode === "free" && camIdleTime > 25)
+    return { shot: Math.floor((camIdleTime - 25) / 40) % 2 === 0 ? 0 : 2,
+             reason: "idle", tier: "ambient" };
+  if (dynLatch.downwind) return { shot: 0, reason: "downwind", tier: "ambient" };
+  return { shot: 0, reason: "cruise", tier: "ambient" };
+}
+function updateDynamicCam(dt) {
+  if (dynShot === 1) dynShot = 0;   // side is manual-only, never in dynamic
+  dynClock += dt; dynShotT += dt;
+  /* events worth holding the chase shot for: a mark rounded, a tack/gybe crossed */
+  if (S.markIdx > dynMarkIdx) {
+    dynMarkIdx = S.markIdx;
+    if (!S.finished) { dynEventUntil = dynClock + 8; dynEventReason = "rounded"; }
+  }
+  if (S.manoeuvres > dynManoeuvres) {
+    dynManoeuvres = S.manoeuvres;
+    if (dynClock >= dynEventUntil) {
+      dynEventUntil = dynClock + 7;
+      dynEventReason = S.twaDeg < 90 ? "tack" : "gybe";
+    }
+  }
+  var want = dynDesired();
+  dynReason = want.reason;
+  if (want.shot === dynShot) { dynPending = -1; dynPendingT = 0; return dynShot; }
+  if (dynPending !== want.shot) { dynPending = want.shot; dynPendingT = 0; }
+  dynPendingT += dt;
+  var confirmFor = want.tier === "urgent" ? 0.4
+                 : want.tier === "event" ? 1.0 : 2.2;
+  var minHold = want.tier === "urgent" ? 2
+              : want.tier === "event" ? 5 : 10;
+  /* anti ping-pong: going straight back to the shot just left is
+     the signature of two situations alternating, so it must be
+     wanted for a long, unbroken stretch first (urgent exempt) */
+  if (want.tier !== "urgent" && want.shot === dynPrevShot &&
+      dynClock - dynPrevLeftAt < 20)
+    confirmFor = Math.max(confirmFor, want.tier === "event" ? 3.5 : 7);
+  if (dynPendingT >= confirmFor && dynShotT >= minHold) {
+    dynPrevShot = dynShot; dynPrevLeftAt = dynClock;
+    dynShot = want.shot; dynShotT = 0; dynPending = -1; dynPendingT = 0;
+  }
+  return dynShot;
+}
 /* Camera distance: the current (base) framing while the controls are
-   being worked, then — after a brief pause — a very slight, slow
-   zoom-out (~25%) so boat, gusts and surroundings read wider.
+   being worked, then — after a brief pause — a gentle, slow
+   zoom-out (~40%) so boat, gusts and surroundings read wider.
    Touching a control again eases back to the base framing. The
    control-state vars polled here are declared further down; they are
    all assigned before the first frame runs. */
-var CAM_ZOOM_IDLE = 1.25;
+var CAM_ZOOM_IDLE = 1.4;
 var camZoom = 1, camZoomFrom = 1, camZoomTo = 1, camZoomT = 1, camZoomDur = 1.2;
 var camIdleTime = 0, camManipulating = false, camTrimKeyUntil = 0;
 function isManipulatingControls() {
@@ -2593,9 +3383,44 @@ var gulls = [], flareLevel = 0;
 var gullFlock = { active: false, timer: 0, age: 0, dur: 0, side: 1,
                   x: 0, y: 32, z: 0, vx: 0, vz: 0, cryAt: -1, cried: false };
 var dolphins = [], dolphinSplashes = [], whale = null, whaleSpout = [];
-var dolphinPod = { active: false, timer: 120 + Math.random() * 120, age: 0, dur: 12, side: 1 };  // first visit after 2-4 min
-var whaleVisit = { active: false, timer: 175, age: 0, dur: 15,
+var dolphinPod = { active: false, timer: 1e9, age: 0, dur: 12, side: 1 };
+var whaleVisit = { active: false, timer: 1e9, age: 0, dur: 18,
                    x: 0, z: 0, vx: 0, vz: 0, heading: 0 };
+/* Who may visit, by mode. Free sailing is a rarity ladder — gulls
+   often, dolphins now and then, a whale only on a long sail.
+   The mark course introduces them stage by stage:
+   1: nobody · 2: gulls · 3: dolphins · 4: gulls + dolphins · 5: whale. */
+function wildlifePlan() {
+  if (document.body && document.body.classList.contains("atStart"))
+    return { free: false, birds: true, dolphins: false, whale: false };
+  if (!S || S.mode === "free")
+    return { free: true, birds: true, dolphins: true, whale: true };
+  var lv = typeof curLevel === "number" ? curLevel : 1;
+  return { free: false,
+           birds: lv === 2 || lv === 4,
+           dolphins: lv === 3 || lv === 4,
+           whale: lv === 5 };
+}
+/* Called on every (re)start: hide whoever is out, then set the first
+   visit timers for this mode/stage. A timer of 1e9 means "not in
+   this stage" — it simply never counts down to a spawn. */
+function scheduleWildlife() {
+  var plan = wildlifePlan();
+  gullFlock.active = false;
+  gulls.forEach(function (g) { g.visible = false; });
+  gullFlock.timer = plan.birds ? 6 + Math.random() * 10 : 1e9;
+  dolphinPod.active = false;
+  dolphins.forEach(function (d) { d.visible = false; });
+  dolphinPod.timer = !plan.dolphins ? 1e9
+    : plan.free ? 150 + Math.random() * 120      // free: first pod at 2.5-4.5 min
+                : 22 + Math.random() * 18;       // stage 3/4: meet them soon
+  whaleVisit.active = false;
+  if (whale) whale.visible = false;
+  whaleSpout.forEach(function (puff) { puff.visible = false; });
+  whaleVisit.timer = !plan.whale ? 1e9
+    : plan.free ? 480 + Math.random() * 240      // free: 8-12 min in, then rarely
+                : 18 + Math.random() * 14;       // stage 5: the whale shows up
+}
 var lastMarkIdxShown = -1;
 var WAKE_MAX = 220, SPRAY_MAX = 320;
 
@@ -3221,8 +4046,11 @@ function buildWorld() {
     bobbers.push({ obj: g, x: b.x, z: -b.y, phase: i * 1.37 });
   });
 
-  /* course marks: orange buoys with number sprites + next-mark ring */
-  MARKS.forEach(function (m, i) {
+  /* course marks: orange buoys with number sprites + next-mark ring.
+     Built once for the longest course; syncMarkObjects() moves them
+     to the selected level's positions and hides the extras. */
+  for (var mi0 = 0; mi0 < MAX_MARKS; mi0++) { (function (i) {
+    var m = MARKS[i] || { x: 0, y: -400 };
     var g = new THREE.Group();
     var body = new THREE.Mesh(new THREE.SphereGeometry(1.55, 20, 14),
       new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.45 }));
@@ -3244,10 +4072,12 @@ function buildWorld() {
     spr.scale.set(4.6, 4.6, 1); spr.position.y = 5.6; g.add(spr);
     g.position.set(m.x, 0, -m.y);
     scene.add(g);
-    markObjs.push({ group: g, flag: flag, canvas: cv, tex: tex, body: body });
-    bobbers.push({ obj: g, x: m.x, z: -m.y, phase: i * 2.1 + 0.6, mark: true });
-  });
-  markRing = new THREE.Mesh(new THREE.RingGeometry(4.6, 5.5, 40),
+    var bob = { obj: g, x: m.x, z: -m.y, phase: i * 2.1 + 0.6, mark: true };
+    markObjs.push({ group: g, flag: flag, canvas: cv, tex: tex, body: body, bob: bob });
+    bobbers.push(bob);
+  })(mi0); }
+  syncMarkObjects();
+  markRing = new THREE.Mesh(new THREE.RingGeometry(5.15, 5.5, 48),
     new THREE.MeshBasicMaterial({ color: 0xffb066, transparent: true, opacity: 0.75,
       side: THREE.DoubleSide, depthWrite: false }));
   markRing.rotation.x = -Math.PI / 2; markRing.position.y = 0.22; markRing.renderOrder = 2;
@@ -3397,8 +4227,9 @@ function buildGulls() {
       gull.add(pivot);
       wings.push(pivot);
     });
-    var sc = 1.55 + (i % 3) * 0.22;         // a touch large, so they read at distance
+    var sc = 0.60 + (i % 3) * 0.09;         // real gull size: ~2.1-2.6 m wingspan
     gull.scale.set(sc, sc, sc);
+    gull.rotation.order = "YXZ";            // yaw first, then bank (like the boat)
     gull.visible = false;
     gull.userData = { wings: wings, ox: offsets[i][0], oy: offsets[i][1],
                       oz: offsets[i][2], phase: i * 1.7 };
@@ -3412,19 +4243,21 @@ function spawnGullFlock(first) {
   var cfX = Math.sin(camHeading), cfZ = -Math.cos(camHeading);
   var crX = Math.cos(camHeading), crZ = Math.sin(camHeading);
   gullFlock.side = first ? 1 : -gullFlock.side;   // cross the other way next time
-  var ahead = first ? 95 : 110;
-  var across = first ? -62 : -128;                // start off to one side
+  var ahead = first ? 72 : 68;
+  var across = first ? -46 : -82;                 // start off to one side
   gullFlock.x = S.x + cfX * ahead + crX * across * gullFlock.side;
   gullFlock.z = -S.y + cfZ * ahead + crZ * across * gullFlock.side;
-  gullFlock.y = 23 + Math.random() * 6;
+  gullFlock.y = 16 + Math.random() * 5;
   var speed = 7.4;
   gullFlock.vx = crX * speed * gullFlock.side + cfX * 1.1;
   gullFlock.vz = crZ * speed * gullFlock.side + cfZ * 1.1;
   gullFlock.age = 0;
-  gullFlock.dur = first ? 30 : 36;
+  gullFlock.dur = first ? 26 : 32;
   gullFlock.active = true;
-  gullFlock.cryAt = 4.5 + Math.random() * 5;
+  gullFlock.cryAt = 3 + Math.random() * 4;
+  gullFlock.cry2At = gullFlock.cryAt + 8 + Math.random() * 6;
   gullFlock.cried = false;
+  gullFlock.cried2 = false;
   gulls.forEach(function (g) { g.visible = true; });
 }
 function updateGulls(dt, t) {
@@ -3437,7 +4270,10 @@ function updateGulls(dt, t) {
   gullFlock.age += dt;
   if (gullFlock.age >= gullFlock.dur) {
     gullFlock.active = false;
-    gullFlock.timer = 15 + Math.random() * 14;    // away a while — only now and then
+    /* free sailing: back every ~20-40 s (the commonest visitor);
+       course stages 2/4: a little sparser so they stay a treat */
+    gullFlock.timer = wildlifePlan().free ? 18 + Math.random() * 22
+                                          : 26 + Math.random() * 24;
     gulls.forEach(function (g) { g.visible = false; });
     return;
   }
@@ -3449,6 +4285,10 @@ function updateGulls(dt, t) {
   var heading = Math.atan2(gullFlock.vx, -gullFlock.vz);
   if (!gullFlock.cried && gullFlock.age >= gullFlock.cryAt) {
     gullFlock.cried = true;
+    if (typeof playGullCry === "function") playGullCry();
+  }
+  if (!gullFlock.cried2 && gullFlock.age >= gullFlock.cry2At) {
+    gullFlock.cried2 = true;
     if (typeof playGullCry === "function") playGullCry();
   }
   gulls.forEach(function (gull) {
@@ -3739,6 +4579,7 @@ function buildMarineLife() {
 
     var sc = [1, 0.92, 1.07][i];
     d.scale.set(sc, sc, sc);
+    d.rotation.order = "YXZ";               // yaw, then pitch: nose up out, tail up in
     d.visible = false;
     d.userData = { phase: i * 0.37, sideOff: [6.8, 7.4, 9.8][i],
                    sideSign: [1, -1, 1][i],          // pod flanks both sides of the bow
@@ -3783,6 +4624,7 @@ function buildMarineLife() {
     whale.add(fluke);
   });
   whale.visible = false;
+  whale.rotation.order = "YXZ";             // yaw, then pitch, at any heading
   scene.add(whale);
   for (var wi = 0; wi < 3; wi++) {
     var puff = new THREE.Sprite(new THREE.SpriteMaterial({ map: splashTex,
@@ -3801,13 +4643,14 @@ function spawnDolphins() {
 }
 function spawnWhale() {
   var bearing = camHeading + (Math.random() * 1.7 - 0.85);   // somewhere ahead-ish
-  var dist = 185 + Math.random() * 55;
+  var dist = 132 + Math.random() * 42;      // near enough to actually see it
   whaleVisit.x = S.x + Math.sin(bearing) * dist;
   whaleVisit.z = -S.y - Math.cos(bearing) * dist;
   whaleVisit.heading = bearing + Math.PI / 2 + (Math.random() - 0.5) * 0.5;
   whaleVisit.vx = Math.sin(whaleVisit.heading) * 3.2;
   whaleVisit.vz = -Math.cos(whaleVisit.heading) * 3.2;
   whaleVisit.age = 0;
+  whaleVisit.dur = 18;
   whaleVisit.active = true;
   if (whale) whale.visible = true;
 }
@@ -3837,7 +4680,9 @@ function updateMarineLife(dt, t) {
     var age = dolphinPod.age, dur = dolphinPod.dur;
     if (age >= dur) {
       dolphinPod.active = false;
-      dolphinPod.timer = 180 + Math.random() * 180;   // rare: every 3-6 min
+      dolphinPod.timer = wildlifePlan().free
+        ? 240 + Math.random() * 180                   // free: every 4-7 min
+        : 85 + Math.random() * 55;                    // stage 3/4: come back sooner
       dolphins.forEach(function (d) { d.visible = false; });
     } else {
       var enter = smoothstep(0, 3.5, age);                    // swim up from astern
@@ -3849,11 +4694,14 @@ function updateMarineLife(dt, t) {
         if (cycle < 0.58) {                                   // full-body leap clear of the water
           var lp = cycle / 0.58;
           y = -0.55 + Math.sin(lp * Math.PI) * 2.45;          // apex: whole body out
-          pitch = Math.cos(lp * Math.PI) * 0.74;              // nose-up out, nose-down in
+          pitch = Math.cos(lp * Math.PI) * 0.72;              // head up leaving, tail up re-entering
         } else {                                              // gliding under, fully submerged
           var up2 = (cycle - 0.58) / 0.42;
           y = -0.55 - Math.sin(up2 * Math.PI) * 0.85;
-          pitch = -Math.cos(up2 * Math.PI) * 0.3;
+          /* keep rotating the same way under water — nose-down after
+             entry easing round to nose-up for the next leap, fastest
+             at the deepest point where nobody can see it */
+          pitch = lerp(-0.72, 0.72, smoothstep(0, 1, up2));
         }
         var surge = Math.sin(cycle * Math.PI * 2 - 0.6) * 2.4;
         var fwd = lerp(-26, u.fwdOff, enter) + surge + leave * 16;
@@ -3889,7 +4737,9 @@ function updateMarineLife(dt, t) {
     var wa = whaleVisit.age;
     if (wa >= whaleVisit.dur) {
       whaleVisit.active = false;
-      whaleVisit.timer = 240 + Math.random() * 200;           // minutes apart
+      whaleVisit.timer = wildlifePlan().free
+        ? 600 + Math.random() * 480                   // free: 10-18 min apart
+        : 80 + Math.random() * 50;                    // stage 5: another pass soon
       whale.visible = false;
       whaleSpout.forEach(function (p) { p.visible = false; });
     } else {
@@ -3897,13 +4747,13 @@ function updateMarineLife(dt, t) {
       whaleVisit.z += whaleVisit.vz * dt;
       /* rise, breathe at the surface, arch, fluke up and dive */
       var rise = smoothstep(0, 3.5, wa);
-      var dive = smoothstep(9.5, 14.5, wa);
+      var dive = smoothstep(11.5, 17, wa);
       var wy = lerp(-7.5, -1.15, rise) - dive * 8.5;
       whale.position.set(whaleVisit.x, wy, whaleVisit.z);
       whale.rotation.y = -whaleVisit.heading;
-      whale.rotation.x = lerp(0.1, -0.34, smoothstep(8, 12, wa)) * (1 - dive * 0.4)
+      whale.rotation.x = lerp(0.1, -0.34, smoothstep(9.5, 14, wa)) * (1 - dive * 0.4)
         + Math.sin(wa * 0.7) * 0.015;
-      var spouting = wa > 2.6 && wa < 6.4;
+      var spouting = wa > 2.6 && wa < 7.6;
       whaleSpout.forEach(function (puff, idx) {
         puff.visible = spouting;
         if (!spouting) return;
@@ -3913,16 +4763,29 @@ function updateMarineLife(dt, t) {
           whaleVisit.x + Math.sin(whaleVisit.heading) * headFwd,
           wy + 2.6 + pk * 6.5,
           whaleVisit.z - Math.cos(whaleVisit.heading) * headFwd);
-        var ps = 2.5 + pk * 7;
+        var ps = 3 + pk * 8.5;
         puff.scale.set(ps, ps * 1.25, 1);
-        puff.material.opacity = Math.sin(pk * Math.PI) * 0.34;
+        puff.material.opacity = Math.sin(pk * Math.PI) * 0.46;
       });
     }
   }
 }
 
+function syncMarkObjects() {
+  markObjs.forEach(function (mo, i) {
+    var m = MARKS[i];
+    mo.group.visible = !!m && S.mode === "course";
+    if (m) {
+      mo.group.position.x = m.x; mo.group.position.z = -m.y;
+      mo.bob.x = m.x; mo.bob.z = -m.y;
+    }
+  });
+  lastMarkIdxShown = -1;   // force number sprites to redraw for this course
+}
 function drawMarkSprite(i) {
-  var mo = markObjs[i], c = mo.canvas.getContext("2d");
+  var mo = markObjs[i];
+  if (!mo) return;
+  var c = mo.canvas.getContext("2d");
   var done = i < S.markIdx, isNext = i === S.markIdx && !S.finished;
   c.clearRect(0, 0, 128, 128);
   c.beginPath(); c.arc(64, 64, 52, 0, Math.PI * 2);
@@ -4032,11 +4895,25 @@ function updateCamSeg() {
     seg.children[i].classList.toggle("on", i === camMode);
 }
 function setCamera(mode) {
+  if (mode < 0 || mode > 3) return;
+  if (mode === 3 && camMode !== 3) {
+    /* start directing from the shot already on screen — no jump;
+       from the manual side shot (not in the dynamic rotation)
+       start on chase and let the camera ease round to it */
+    dynShot = camMode === 1 ? 0 : camMode; dynReason = "cruise"; dynShotT = 99;
+    dynPending = -1; dynPendingT = 0; dynEventUntil = -1;
+    dynPrevShot = -1; dynPrevLeftAt = -99;
+    dynLatch = { nogo: false, mark: false, gust: false, downwind: false };
+    dynLatchMarkIdx = -1; prevEffCam = -1; dynTransT = 1;
+    dynMarkIdx = S ? S.markIdx : 0;
+    dynManoeuvres = S ? S.manoeuvres : 0;
+  }
   camMode = mode;
+  try { window.localStorage.setItem("sailing-cam", String(camMode)); } catch (err) {}
   updateCamSeg();
   if (typeof showToast === "function") showToast(t("camToast", { name: t("camName" + camMode) }));
 }
-function cycleCamera() { setCamera((camMode + 1) % 3); }
+function cycleCamera() { setCamera((camMode + 1) % 4); }
 
 function init3D() {
   var holder = document.getElementById("sea");
@@ -4134,7 +5011,7 @@ function render3D(dt, t) {
       var gp3 = S.gusts[gui], gv = waterUniforms.uGusts.value[gui];
       if (gp3) {
         gv.set(gp3.x, -gp3.y, 1 / gp3.rx, 1 / gp3.ry);
-        waterUniforms.uGustStr.value[gui] = gustFade(gp3) * gp3.strength / 9;
+        waterUniforms.uGustStr.value[gui] = gustFade(gp3) * gp3.strength * curDiff().gust / 9;
       } else {
         gv.set(0, 0, 0, 0);
         waterUniforms.uGustStr.value[gui] = 0;
@@ -4197,12 +5074,12 @@ function render3D(dt, t) {
   var showMarks = S.mode === "course" && !S.finished && S.markIdx < MARKS.length;
   markRing.visible = showMarks;
   layLines.forEach(function (l) { l.visible = showMarks; });
-  markObjs.forEach(function (mo) { mo.group.visible = S.mode === "course"; });
+  markObjs.forEach(function (mo, i) { mo.group.visible = S.mode === "course" && i < MARKS.length; });
   if (showMarks) {
     var nm = MARKS[S.markIdx];
     markRing.position.x = nm.x; markRing.position.z = -nm.y;
     markRing.position.y = 0.3 + waveH(nm.x, -nm.y, simT) * 0.9;
-    var pr = 1 + Math.sin(simT * 2.6) * 0.16;
+    var pr = (curDiff().roundR / 5.5) * (1 + Math.sin(simT * 2.6) * 0.05);
     markRing.scale.set(pr, pr, 1);
     markRing.material.opacity = 0.55 + Math.sin(simT * 2.6) * 0.25;
     [-1, 1].forEach(function (sgn, li) {
@@ -4320,16 +5197,44 @@ function render3D(dt, t) {
   camera.fov = portrait ? 68 : 55;
   camera.updateProjectionMatrix();
   var want = new THREE.Vector3(), look = new THREE.Vector3();
-  if (camMode === 0) {
+  var effCam = camMode === 3 ? updateDynamicCam(dt) : camMode;
+  /* dynamic shot change: start a slow blend from the pose on
+     screen right now (captured as offsets from the boat, so the
+     starting pose tracks her through the move) */
+  var camChanged = false;
+  if (camMode !== 3) { prevEffCam = -1; dynTransT = 1; }
+  else if (prevEffCam === -1) prevEffCam = effCam;
+  else if (effCam !== prevEffCam) {
+    camChanged = true;
+    if (camPos && camLook && !camSnap) {
+      var wox = camPos.x - S.x, woz = camPos.z - (-S.y);
+      var lox = camLook.x - S.x, loz = camLook.z - (-S.y);
+      dynTransFrom = {
+        wf: wox * cfX + woz * cfZ, wr: wox * crX + woz * crZ, wu: camPos.y,
+        lf: lox * cfX + loz * cfZ, lr: lox * crX + loz * crZ, lu: camLook.y
+      };
+      dynTransT = 0;
+      dynTransDur = (effCam === 2 || prevEffCam === 2) ? 4.6 : 3.8;
+    }
+    prevEffCam = effCam;
+  }
+  if (effCam === 0) {
     var dist = portrait ? 22 : 19.5, hgt = portrait ? 11.5 : 8.6;
     want.set(S.x - cfX * dist + crX * dist * 0.36, hgt, -S.y - cfZ * dist + crZ * dist * 0.36);
     if (portrait) look.set(S.x + cfX * 1.5, 1.0, -S.y + cfZ * 1.5);
     else look.set(S.x + cfX * 7.5, 2.1, -S.y + cfZ * 7.5);
-  } else if (camMode === 1) {
-    var sideSign = Math.abs(S.boomDeg) > 3 ? Math.sign(S.boomDeg) : 1;
+  } else if (effCam === 1) {
+    /* the side sign is smoothed, so a gybe drifts the camera
+       round the stern to the other side over a few seconds
+       instead of swinging across at once; arriving on the side
+       shot snaps it (the blend above covers that move) */
+    var sideSign = Math.abs(S.boomDeg) > 3 ? Math.sign(S.boomDeg)
+                                            : (camSideSm < 0 ? -1 : 1);
+    if (lastEffCamAny !== 1) camSideSm = sideSign;
+    camSideSm += (sideSign - camSideSm) * (1 - Math.exp(-dt * 0.55));
     var sd = portrait ? 31 : 23;
-    want.set(S.x + crX * sideSign * sd - cfX * 2, portrait ? 7.5 : 5.6,
-             -S.y + crZ * sideSign * sd - cfZ * 2);
+    want.set(S.x + crX * camSideSm * sd - cfX * 2, portrait ? 7.5 : 5.6,
+             -S.y + crZ * camSideSm * sd - cfZ * 2);
     look.set(S.x, portrait ? 1.6 : 3.6, -S.y);
   } else {
     want.set(S.x - cfX * 7, portrait ? 62 : 46, -S.y - cfZ * 7);
@@ -4340,13 +5245,32 @@ function render3D(dt, t) {
      position on screen, clear of the UI) is unchanged, only the
      distance eases between base framing and the slight idle zoom-out */
   want.sub(look).multiplyScalar(updateCamZoom(dt)).add(look);
+  if (camMode === 3 && dynTransT < 1 && dynTransFrom && !camSnap) {
+    dynTransT = Math.min(1, dynTransT + dt / dynTransDur);
+    var ta = dynTransT * dynTransT * (3 - 2 * dynTransT);  // smoothstep
+    var f = dynTransFrom;
+    var fromWant = new THREE.Vector3(
+      S.x + cfX * f.wf + crX * f.wr, f.wu, -S.y + cfZ * f.wf + crZ * f.wr);
+    var fromLook = new THREE.Vector3(
+      S.x + cfX * f.lf + crX * f.lr, f.lu, -S.y + cfZ * f.lf + crZ * f.lr);
+    want.lerpVectors(fromWant, want, ta);
+    look.lerpVectors(fromLook, look, ta);
+  }
   if (camSnap || camPos.distanceTo(want) > 90) {
     camPos.copy(want); camLook.copy(look); camHeading = S.heading; camSnap = false;
+    dynTransT = 1;
+    if (camMode === 3) prevEffCam = effCam;
   } else {
-    var kp = 1 - Math.exp(-dt * (camMode === 2 ? 3.2 : 2.1));
+    /* in dynamic the blend above sets the pace of a shot change,
+       so the position lag just tracks it closely; manual shots
+       keep their original ease */
+    var kpRate = camMode === 3 ? 3.0
+                               : (effCam === 2 ? 3.2 : 2.1);
+    var kp = 1 - Math.exp(-dt * kpRate);
     camPos.lerp(want, kp);
     camLook.lerp(look, 1 - Math.exp(-dt * 3.4));
   }
+  lastEffCamAny = effCam;
   camera.position.copy(camPos);
   camera.lookAt(camLook);
   renderer.render(scene, camera);
@@ -4410,7 +5334,40 @@ function drawCompass() {
 /* ================= chart: minimap + full map ================= */
 var minimap = document.getElementById("minimap");
 var fullMap = document.getElementById("fullMap");
-var mapOpen = false, mapWasRunning = false;
+var mapOpen = false;
+/* Big map view: opens enlarged by 70% over the whole-bay fit (so only
+   part of the bay shows), centred on the boat. Drag to pan; the + / −
+   buttons on the map step the enlargement 70% -> 80% -> 90% -> 100%
+   and back down to 70% — never out to the whole bay. */
+var MAP_ZOOM_MIN = 70, MAP_ZOOM_MAX = 100, MAP_ZOOM_STEP = 10;
+var mapZoomPct = MAP_ZOOM_MIN;
+var mapCx = 0, mapCy = 20;                 // world metres at the map centre
+var mapZoomInBtn = document.getElementById("mapZoomIn");
+var mapZoomOutBtn = document.getElementById("mapZoomOut");
+var mapZoomPctEl = document.getElementById("mapZoomPct");
+function mapScale(w, h) {                  // canvas px per world metre
+  var bw = BOUNDS.maxX - BOUNDS.minX, bh = BOUNDS.maxY - BOUNDS.minY;
+  return Math.min((w - 52) / bw, (h - 52) / bh) * (1 + mapZoomPct / 100);
+}
+function clampMapCenter() {
+  if (!fullMap.width || !fullMap.height) return;
+  var sc = mapScale(fullMap.width, fullMap.height);
+  var visW = fullMap.width / sc, visH = fullMap.height / sc, margin = 24;
+  mapCx = clamp(mapCx, BOUNDS.minX + visW / 2 - margin, BOUNDS.maxX - visW / 2 + margin);
+  mapCy = clamp(mapCy, BOUNDS.minY + visH / 2 - margin, BOUNDS.maxY - visH / 2 + margin);
+}
+function updateMapZoomUI() {
+  mapZoomPctEl.textContent = mapZoomPct + "%";
+  mapZoomInBtn.disabled = mapZoomPct >= MAP_ZOOM_MAX;
+  mapZoomOutBtn.disabled = mapZoomPct <= MAP_ZOOM_MIN;
+}
+function setMapZoom(pct) {
+  mapZoomPct = clamp(Math.round(pct / MAP_ZOOM_STEP) * MAP_ZOOM_STEP,
+                     MAP_ZOOM_MIN, MAP_ZOOM_MAX);
+  clampMapCenter();
+  updateMapZoomUI();
+  if (mapOpen) drawChart(fullMap, true);
+}
 
 /* Minimap zoom: idle, it sits zoomed well in on the boat (~200 m
    across, vs the whole 560 m bay before) so a gust or mark nearby
@@ -4438,16 +5395,31 @@ function updateMinimapZoom(dt) {
   return mmSpan;
 }
 
-function drawChart(cv, full) {
+function drawChart(cv, full, preview) {
+  if (preview) full = true;   // route preview: whole bay, like the big map
   var c = cv.getContext("2d");
   var w = cv.width, h = cv.height;
   if (!w || !h) return;
   var pad = full ? 26 : 8;
   var bw = BOUNDS.maxX - BOUNDS.minX, bh = BOUNDS.maxY - BOUNDS.minY;
   var sc, ccx, ccy;
-  if (full) {
-    sc = Math.min((w - pad * 2) / bw, (h - pad * 2) / bh);
-    ccx = (BOUNDS.minX + BOUNDS.maxX) / 2; ccy = (BOUNDS.minY + BOUNDS.maxY) / 2;
+  if (preview) {
+    /* frame the course itself (start + marks), not the whole bay,
+       so the solid route line fills the wide preview canvas */
+    var pts0 = [{ x: 0, y: 0 }].concat(MARKS);
+    var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    pts0.forEach(function (q) {
+      minX = Math.min(minX, q.x); maxX = Math.max(maxX, q.x);
+      minY = Math.min(minY, q.y); maxY = Math.max(maxY, q.y);
+    });
+    var spanX = Math.max(maxX - minX, 150) + 95;
+    var spanY = Math.max(maxY - minY, 150) + 95;
+    sc = Math.min((w - 24) / spanX, (h - 24) / spanY);
+    ccx = (minX + maxX) / 2; ccy = (minY + maxY) / 2;
+  } else if (full) {
+    clampMapCenter();
+    sc = mapScale(w, h);                  // enlarged 70–100%, panned centre
+    ccx = mapCx; ccy = mapCy;
   } else {
     sc = w / mmSpan;                 // minimap: boat centred, span eases with zoom
     ccx = S.x; ccy = S.y;
@@ -4489,17 +5461,18 @@ function drawChart(cv, full) {
     }
   }
   /* gust patches: dark ellipses travelling south */
-  S.gusts.forEach(function (g) {
+  if (!preview) S.gusts.forEach(function (g) {
+    var gKn = g.strength * curDiff().gust;
     c.beginPath();
     c.ellipse(X(g.x), Y(g.y), g.rx * sc, g.ry * sc, 0, 0, Math.PI * 2);
-    c.fillStyle = "rgba(8,52,80," + (gustFade(g) * (0.16 + 0.18 * clamp(g.strength / 9, 0, 1))).toFixed(3) + ")";
+    c.fillStyle = "rgba(8,52,80," + (gustFade(g) * (0.10 + 0.24 * clamp(gKn / 9, 0, 1))).toFixed(3) + ")";
     c.fill();
     c.strokeStyle = "rgba(200,235,255,0.18)"; c.lineWidth = full ? 1.2 : 0.8; c.stroke();
-    if (full && g.strength >= 6) {
+    if (full && gKn >= 4.5) {
       c.font = "800 12px 'Noto Sans KR', sans-serif";
       c.textAlign = "center"; c.textBaseline = "middle";
       c.fillStyle = "rgba(220,242,255,0.95)";
-      c.fillText(t("gustLabel") + " " + Math.round(g.strength) + "kn↓", X(g.x), Y(g.y));
+      c.fillText(t("gustLabel") + " " + Math.round(gKn) + "kn↓", X(g.x), Y(g.y));
     }
   });
   /* islands */
@@ -4520,9 +5493,61 @@ function drawChart(cv, full) {
     c.beginPath(); c.arc(X(b.x), Y(b.y), full ? 3 : 1.8, 0, Math.PI * 2);
     c.fillStyle = b.green ? "#2ecc71" : "#e74c3c"; c.fill();
   });
+  /* course route: one solid line start -> mark 1 -> 2 -> ... -> finish,
+     so the whole leg plan reads at a glance (preview, minimap, big map).
+     Rounded legs turn green; the leg being sailed is thicker/brighter. */
+  if (S.mode === "course" || preview) {
+    var routePts = [{ x: 0, y: 0 }].concat(MARKS);
+    c.lineJoin = "round"; c.lineCap = "round";
+    for (var pass = 0; pass < 2; pass++) {
+      for (var ri = 0; ri < routePts.length - 1; ri++) {
+        var doneLeg = !preview && ri < S.markIdx;
+        var nowLeg = !preview && ri === S.markIdx && !S.finished;
+        c.beginPath();
+        c.moveTo(X(routePts[ri].x), Y(routePts[ri].y));
+        c.lineTo(X(routePts[ri + 1].x), Y(routePts[ri + 1].y));
+        if (pass === 0) {           // pale casing so the line reads on any water
+          c.strokeStyle = "rgba(255,255,255,0.55)";
+          c.lineWidth = (full ? 7.5 : 4.6) + (nowLeg ? 2 : 0);
+        } else {
+          c.strokeStyle = doneLeg ? "rgba(87,217,119,0.95)"
+            : nowLeg ? "#ffb03a" : "rgba(255,122,26,0.92)";
+          c.lineWidth = (full ? 4.2 : 2.7) + (nowLeg ? 1.6 : 0);
+        }
+        c.stroke();
+      }
+    }
+    /* direction arrows at leg midpoints */
+    for (var ai = 0; ai < routePts.length - 1; ai++) {
+      var ax0 = X(routePts[ai].x), ay0 = Y(routePts[ai].y);
+      var ax1 = X(routePts[ai + 1].x), ay1 = Y(routePts[ai + 1].y);
+      if (Math.hypot(ax1 - ax0, ay1 - ay0) < (full ? 44 : 34)) continue;
+      var amx = (ax0 + ax1) / 2, amy = (ay0 + ay1) / 2;
+      var aang = Math.atan2(ay1 - ay0, ax1 - ax0), asz = full ? 8.5 : 6;
+      c.save(); c.translate(amx, amy); c.rotate(aang);
+      c.beginPath();
+      c.moveTo(asz, 0); c.lineTo(-asz * 0.7, -asz * 0.62); c.lineTo(-asz * 0.7, asz * 0.62);
+      c.closePath();
+      c.fillStyle = "#ffffff"; c.fill();
+      c.strokeStyle = "rgba(10,61,99,0.85)"; c.lineWidth = 1.4; c.stroke();
+      c.restore();
+    }
+    /* start point */
+    c.beginPath(); c.arc(X(0), Y(0), full ? 7 : 5, 0, Math.PI * 2);
+    c.fillStyle = "#ffffff"; c.fill();
+    c.strokeStyle = "#0a3d63"; c.lineWidth = full ? 2.4 : 1.8; c.stroke();
+    if (full) {
+      c.font = "800 " + (preview ? 16 : 13) + "px 'Noto Sans KR', sans-serif";
+      c.textAlign = "center"; c.textBaseline = "middle";
+      c.lineWidth = 4; c.strokeStyle = "rgba(6,42,68,0.9)";
+      c.strokeText(t("startPoint"), X(0) - 32, Y(0) + 22);
+      c.fillStyle = "rgba(230,245,255,0.97)";
+      c.fillText(t("startPoint"), X(0) - 32, Y(0) + 22);
+    }
+  }
   /* laylines to the next mark: close-hauled courses (±45° to the wind)
      that just fetch it, drawn from the mark back downwind */
-  if (full && S.mode === "course" && !S.finished && S.markIdx < MARKS.length) {
+  if (full && !preview && S.mode === "course" && !S.finished && S.markIdx < MARKS.length) {
     var nm = MARKS[S.markIdx];
     c.strokeStyle = "rgba(255,217,138,0.85)"; c.lineWidth = 2; c.setLineDash([7, 6]);
     [-1, 1].forEach(function (sgn) {
@@ -4537,9 +5562,9 @@ function drawChart(cv, full) {
     c.setLineDash([]);
   }
   /* marks */
-  if (S.mode === "course") MARKS.forEach(function (m, i) {
-    var done = i < S.markIdx, isNext = i === S.markIdx && !S.finished;
-    var R = full ? 13 : 9;
+  if (S.mode === "course" || preview) MARKS.forEach(function (m, i) {
+    var done = !preview && i < S.markIdx, isNext = !preview && i === S.markIdx && !S.finished;
+    var R = preview ? 16 : full ? 13 : 9;
     if (isNext) {
       c.beginPath(); c.arc(X(m.x), Y(m.y), R + (full ? 7 : 4), 0, Math.PI * 2);
       c.strokeStyle = "rgba(255,170,90,0.9)"; c.lineWidth = 2; c.stroke();
@@ -4548,13 +5573,14 @@ function drawChart(cv, full) {
     c.fillStyle = done ? "#57d977" : "#ff7a1a"; c.fill();
     c.strokeStyle = "#fff"; c.lineWidth = full ? 2.4 : 1.6; c.stroke();
     c.fillStyle = "#fff";
-    c.font = "900 " + (full ? 14 : 11) + "px 'Noto Sans KR', sans-serif";
+    c.font = "900 " + (preview ? 17 : full ? 14 : 11) + "px 'Noto Sans KR', sans-serif";
     c.textAlign = "center"; c.textBaseline = "middle";
-    c.fillText(done ? "✓" : String(i + 1), X(m.x), Y(m.y) + 0.5);
-    if (full) {
+    c.fillText(done && !preview ? "✓" : String(i + 1), X(m.x), Y(m.y) + 0.5);
+    if (full && !preview) {
       c.font = "700 13px 'Noto Sans KR', sans-serif";
       c.fillStyle = "rgba(230,245,255,0.95)";
-      c.fillText(t(m.key), X(m.x), Y(m.y) - R - 12);
+      if (i === MARKS.length - 1) { c.textAlign = "right"; c.fillText(markLabel(i, false), X(m.x) - R - 7, Y(m.y)); }
+      else c.fillText(markLabel(i, false), X(m.x), Y(m.y) - R - 12);
     }
   });
   /* zoomed-in minimap: if the next mark is off the edge, pin its
@@ -4587,6 +5613,7 @@ function drawChart(cv, full) {
     c.strokeStyle = "rgba(255,255,255,0.32)"; c.lineWidth = 1.4; c.stroke();
   }
   /* boat: white triangle on heading, boom line to leeward */
+  if (!preview) {
   c.save();
   c.translate(X(S.x), Y(S.y));
   c.rotate(S.heading);
@@ -4601,6 +5628,7 @@ function drawChart(cv, full) {
   c.lineTo(Math.sin(ba) * bl * 1.15, -bl * 0.15 + Math.cos(ba) * bl * 1.15);
   c.strokeStyle = "#ffd98a"; c.lineWidth = full ? 3 : 2; c.stroke();
   c.restore();
+  }
   /* wind arrow from the north + north label */
   var wx0 = full ? 34 : w / 2, wy0 = full ? 14 : 6, wl = full ? 44 : 20;
   c.strokeStyle = "#8fd4ff"; c.fillStyle = "#8fd4ff";
@@ -4614,7 +5642,7 @@ function drawChart(cv, full) {
   c.font = "800 " + (full ? 15 : 10) + "px 'Noto Sans KR', sans-serif";
   c.textAlign = "left"; c.textBaseline = "middle";
   c.fillStyle = "#dff3ff";
-  if (full) c.fillText(t("northWind", { kn: Math.round(S.windKn) }), wx0 + 14, wy0 + wl / 2);
+  if (full && !preview) c.fillText(t("northWind", { kn: Math.round(S.windKn) }), wx0 + 14, wy0 + wl / 2);
   c.textAlign = "right";
   c.font = "900 " + (full ? 19 : 12) + "px 'Noto Sans KR', sans-serif";
   c.fillText(t("northArrow"), w - (full ? 16 : 8), full ? 24 : 13);
@@ -4640,17 +5668,20 @@ function openMap() {
   if (mapOpen) return;
   if (typeof stopCoachVoice === "function") stopCoachVoice();
   mapOpen = true;
-  mapWasRunning = S.running;
-  S.running = false;                       // pause while the map is open
+  holdPause("map");                        // pause while the map is open
+  mapZoomPct = MAP_ZOOM_MIN;
+  mapCx = S.x; mapCy = S.y;                // start on the boat, enlarged 70%
   document.getElementById("mapOverlay").classList.remove("hidden");
   sizeChartCanvases();
+  clampMapCenter();
+  updateMapZoomUI();
   drawChart(fullMap, true);
 }
 function closeMap() {
   if (!mapOpen) return;
   mapOpen = false;
   document.getElementById("mapOverlay").classList.add("hidden");
-  if (mapWasRunning && !S.finished) S.running = true;
+  releasePause("map");
 }
 document.getElementById("minimapBtn").addEventListener("click", openMap);
 document.getElementById("mapBtn").addEventListener("click", openMap);
@@ -4658,11 +5689,50 @@ document.getElementById("mapClose").addEventListener("click", closeMap);
 document.getElementById("mapOverlay").addEventListener("click", function (e) {
   if (e.target === this) closeMap();
 });
+mapZoomInBtn.addEventListener("click", function () { setMapZoom(mapZoomPct + MAP_ZOOM_STEP); });
+mapZoomOutBtn.addEventListener("click", function () { setMapZoom(mapZoomPct - MAP_ZOOM_STEP); });
+/* drag the chart itself to pan (mouse + touch, one pointer) */
+var mapPan = null;
+fullMap.addEventListener("pointerdown", function (e) {
+  if (!mapOpen) return;
+  mapPan = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: mapCx, cy: mapCy };
+  try { fullMap.setPointerCapture(e.pointerId); } catch (err) {}
+  fullMap.classList.add("panning");
+  e.preventDefault();
+});
+fullMap.addEventListener("pointermove", function (e) {
+  if (!mapPan || e.pointerId !== mapPan.id) return;
+  var r = fullMap.getBoundingClientRect();
+  if (r.width < 4) return;
+  var sc = mapScale(r.width, r.height);    // CSS px per world metre
+  mapCx = mapPan.cx - (e.clientX - mapPan.x) / sc;
+  mapCy = mapPan.cy + (e.clientY - mapPan.y) / sc;
+  clampMapCenter();
+  drawChart(fullMap, true);
+  e.preventDefault();
+});
+function endMapPan(e) {
+  if (!mapPan || e.pointerId !== mapPan.id) return;
+  mapPan = null;
+  fullMap.classList.remove("panning");
+}
+fullMap.addEventListener("pointerup", endMapPan);
+fullMap.addEventListener("pointercancel", endMapPan);
+fullMap.addEventListener("wheel", function (e) {
+  if (!mapOpen) return;
+  e.preventDefault();
+  setMapZoom(mapZoomPct + (e.deltaY < 0 ? MAP_ZOOM_STEP : -MAP_ZOOM_STEP));
+}, { passive: false });
+window.addEventListener("keydown", function (e) {
+  if (!mapOpen) return;
+  if (e.key === "+" || e.key === "=") setMapZoom(mapZoomPct + MAP_ZOOM_STEP);
+  else if (e.key === "-" || e.key === "_") setMapZoom(mapZoomPct - MAP_ZOOM_STEP);
+});
 
 /* ================= HUD / UI ================= */
 var el = {};
 ["speedVal","pointLabel","windVal","twaVal","heelVal","timeVal","distVal","nogoTag","markChip","markName","markArrow",
- "markDist","markVmg","progressDots","toast","rudderTrack","rudderThumb","rudderFill",
+ "markDist","markVmg","passTag","progressDots","toast","rudderTrack","rudderThumb","rudderFill",
  "rudderDeg","startOverlay","finishOverlay","finTime","finDist","finTacks",
  "jibDot","jibOpt","jibStatus","jibReadout","jibBtnPort","jibBtnStbd","jibLabelPort","jibLabelStbd",
  "mainTrack","mainThumb","mainOpt","mainStatus","mainReadout",
@@ -4784,7 +5854,8 @@ function updateHUD() {
     var m = MARKS[S.markIdx];
     var dx = m.x - S.x, dy = m.y - S.y, dist = Math.hypot(dx, dy);
     var brg = Math.atan2(dx, dy);
-    el.markName.textContent = t(m.key + "Short");
+    el.markName.textContent = t("levelShort", { n: curLevel }) + " · " + markLabel(S.markIdx, true);
+    el.passTag.textContent = "· " + t("passTag", { g: passGradeOf(curLevel) });
     el.markDist.textContent = Math.round(dist) + "m";
     el.markArrow.style.transform = "rotate(" + (brg / DEG) + "deg)";
     var vmg = dist > 0.1 ? ((S.vxKn || 0) * dx + (S.vyKn || 0) * dy) / dist : 0;
@@ -4796,6 +5867,7 @@ function updateHUD() {
 /* ---------- rudder slider input ---------- */
 var dragging = false, sheetDragging = false, keys = { left: false, right: false };
 function setSliderFromClientX(clientX) {
+  if (!S.running) return;                  // paused: controls are frozen
   var r = el.rudderTrack.getBoundingClientRect();
   var v = ((clientX - r.left) / r.width) * 2 - 1;
   v = clamp(v, -1, 1);
@@ -4820,6 +5892,7 @@ el.rudderTrack.addEventListener("contextmenu", function (e) { e.preventDefault()
 function bindSheet(track, min, max, setter, detent) {
   var drag = false;
   function fromClientX(clientX) {
+    if (!S.running) return;                // paused: controls are frozen
     var r = track.getBoundingClientRect();
     var v = min + clamp((clientX - r.left) / r.width, 0, 1) * (max - min);
     if (detent !== null && Math.abs(v - detent) < 3) v = detent;
@@ -4883,6 +5956,7 @@ function bindJibRope(btn, side) {
   });
   btn.addEventListener("pointermove", function (e) {
     if (!drag.active || e.pointerId !== drag.pointerId) return;
+    if (!S.running) { drag.lastY = e.clientY; return; }  // paused: frozen
     var dy = e.clientY - drag.lastY;
     drag.lastY = e.clientY;
     drag.totalDy = e.clientY - drag.startY;
@@ -4990,6 +6064,12 @@ window.addEventListener("keydown", function (e) {
     e.preventDefault();
     return;
   }
+  if (gamePaused()) {
+    if (k === "m" || k === "M") { if (mapOpen) closeMap(); else openMap(); }
+    else if (k === "c" || k === "C") cycleCamera();
+    else if (k === "Escape" && mapOpen) closeMap();
+    return;                                // paused: helm and sheets frozen
+  }
   /* arrows trim a focused mainsheet slider; otherwise they steer */
   if ((k === "ArrowLeft" || k === "ArrowRight") &&
       document.activeElement === el.mainTrack) {
@@ -5074,6 +6154,10 @@ function updateSliderUI(dt) {
   /* green optimal-trim markers follow the apparent wind */
   el.jibOpt.style.left = clamp((S.optJibDeg + 85) / 170 * 100, 4.5, 95.5) + "%";
   el.mainOpt.style.left = clamp(Math.abs(S.optMainDeg) / 85 * 100, 8.5, 91.5) + "%";
+  /* green optimal zones widen/narrow with the level's trim tolerance */
+  var tolW = curDiff().trimTol;
+  el.jibOpt.style.width = clamp(8.5 * tolW, 5, 17) + "%";
+  el.mainOpt.style.width = clamp(16.5 * tolW, 9, 30) + "%";
   el.mainTrack.setAttribute("aria-valuenow", String(Math.round(S.mainSheetDeg)));
   /* ropes: handle follows the hand and springs back on release; the
      braid pattern runs through the grip as line comes in or pays out.
@@ -5155,6 +6239,7 @@ var sailAudio = {
   nodes: {}, whiteBuf: null, prevMain: null, prevJib: null, lastCreak: -9,
   levels: { wind: 0, water: 0, flutter: 0, rope: 0 }
 };
+try { sailAudio.muted = window.localStorage.getItem("sailing-muted") === "1"; } catch (err) {}
 function updateSoundBtn() {
   var btn = document.getElementById("soundBtn");
   var state = document.getElementById("soundState");
@@ -5422,6 +6507,7 @@ function ensureSailAudio() {               // call only from a user gesture
 }
 function toggleSailSound() {
   sailAudio.muted = !sailAudio.muted;
+  try { window.localStorage.setItem("sailing-muted", sailAudio.muted ? "1" : "0"); } catch (err) {}
   if (sailAudio.muted && typeof stopCoachVoice === "function") stopCoachVoice();
   updateSoundBtn();
   if (sailAudio.ctx && sailAudio.master) { // before start, just remember the choice
@@ -5440,6 +6526,39 @@ document.addEventListener("visibilitychange", function () {
     sailAudio.duck.gain.setTargetAtTime(0, sailAudio.ctx.currentTime, 0.15);
   refreshBgmScheduler();                    /* no scheduling while hidden */
 });
+function playFinishFanfare() {          // achievement chime on a pass
+  if (!sailAudio.ctx || sailAudio.muted) return;
+  var ctx = sailAudio.ctx;
+  if (ctx.state === "suspended") ctx.resume();
+  try {
+    var t0 = ctx.currentTime + 0.03;
+    /* rising major arpeggio + soft sparkle, through the master (not
+       the overlay duck) so it lands together with the pop */
+    var notes = [523.25, 659.25, 783.99, 1046.5];   // C5 E5 G5 C6
+    notes.forEach(function (freq, i) {
+      var at = t0 + i * 0.11;
+      var last = i === notes.length - 1;
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.linearRampToValueAtTime(0.16, at + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + (last ? 1.15 : 0.55));
+      g.connect(sailAudio.master || ctx.destination);
+      var osc = ctx.createOscillator();
+      osc.type = "triangle"; osc.frequency.value = freq;
+      osc.connect(g); osc.start(at); osc.stop(at + 1.25);
+      osc.onended = function () { try { g.disconnect(); } catch (err) {} };
+      var g2 = ctx.createGain();
+      g2.gain.setValueAtTime(0.0001, at);
+      g2.gain.linearRampToValueAtTime(0.05, at + 0.015);
+      g2.gain.exponentialRampToValueAtTime(0.0001, at + 0.4);
+      g2.connect(sailAudio.master || ctx.destination);
+      var osc2 = ctx.createOscillator();
+      osc2.type = "sine"; osc2.frequency.value = freq * 2;
+      osc2.connect(g2); osc2.start(at); osc2.stop(at + 0.5);
+      osc2.onended = function () { try { g2.disconnect(); } catch (err) {} };
+    });
+  } catch (err) {}
+}
 function playSailCreak(kind) {             // tack/gybe: soft creak + sail swish
   if (!sailAudio.ctx || sailAudio.muted || !S.running) return;
   var ctx = sailAudio.ctx, now = ctx.currentTime;
@@ -5470,20 +6589,20 @@ function playSailCreak(kind) {             // tack/gybe: soft creak + sail swish
     swish.start(now, Math.random()); swish.stop(now + 0.45);
   } catch (err) {}
 }
-function playGullCry() {                  // one far-off cry, barely there
+function playGullCry() {                  // a short run of gull cries, clearly there
   if (!sailAudio.ctx || sailAudio.muted || !S.running) return;
   var ctx = sailAudio.ctx, now = ctx.currentTime;
   try {
-    [0, 0.38].forEach(function (off, i) {
+    [0, 0.36, 0.74].forEach(function (off, i) {
       var osc = ctx.createOscillator(); osc.type = "sawtooth";
-      var f0 = i ? 1320 : 1480;
+      var f0 = [1480, 1320, 1410][i];
       osc.frequency.setValueAtTime(f0, now + off);
       osc.frequency.exponentialRampToValueAtTime(f0 * 0.68, now + off + 0.26);
       var bp = ctx.createBiquadFilter();
-      bp.type = "bandpass"; bp.frequency.value = 1750; bp.Q.value = 2.4;
+      bp.type = "bandpass"; bp.frequency.value = 1500; bp.Q.value = 1.1;
       var g = ctx.createGain();
       g.gain.setValueAtTime(0, now + off);
-      g.gain.linearRampToValueAtTime(i ? 0.007 : 0.011, now + off + 0.05);
+      g.gain.linearRampToValueAtTime([0.05, 0.04, 0.032][i], now + off + 0.05);
       g.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.3);
       osc.connect(bp); bp.connect(g); g.connect(sailAudio.duck);
       osc.start(now + off); osc.stop(now + off + 0.34);
@@ -5494,6 +6613,8 @@ function updateSailAudio(dt) {
   if (!sailAudio.ctx) return;
   var ctx = sailAudio.ctx, now = ctx.currentTime, n = sailAudio.nodes;
   var overlayOpen = mapOpen
+    || (typeof optionsPanelEl !== "undefined" && optionsPanelEl &&
+        !optionsPanelEl.classList.contains("hidden"))
     || !el.finishOverlay.classList.contains("hidden")
     || !el.startOverlay.classList.contains("hidden")
     || (typeof helpOverlayEl !== "undefined" && helpOverlayEl &&
@@ -5537,25 +6658,31 @@ function updateSailAudio(dt) {
 }
 
 /* ---------- flow ---------- */
-function reset(mode, start) {
+function reset(mode, start, level) {
   camSnap = true;
   if (start) document.body.classList.remove("atStart");
+  if (level) {
+    curLevel = clamp(Math.round(level) || 1, 1, Math.min(COURSES.length, progress.unlocked));
+    MARKS = COURSES[curLevel - 1].marks;
+    saveProgress();
+  }
+  lastFinishResult = null;
   var keepMode = mode || S.mode;
   S = freshState(keepMode);
-  S.running = !!start;
+  if (typeof syncMarkObjects === "function") syncMarkObjects();
+  sailStarted = !!start;
+  pauseHolds = start ? {} : { start: true };  // main screen stays paused
+  syncRunning();
+  if (typeof resetDynamicCam === "function") resetDynamicCam();
   coachState.key = ""; coachState.until = 0;
   if (typeof resetCoachVoice === "function") resetCoachVoice();
-  if (gulls.length) spawnGullFlock(true);
-  dolphinPod.active = false; dolphinPod.timer = 120 + Math.random() * 120;
-  dolphins.forEach(function (d) { d.visible = false; });
-  whaleVisit.active = false; whaleVisit.timer = 175;
-  if (whale) whale.visible = false;
+  scheduleWildlife();   // who visits depends on free vs course stage
   updateProgressDots();
   el.finishOverlay.classList.add("hidden");
   measureLayout();          // dock just became visible: coach subtitle sits above it
   updateHUD();
 }
-var reportKind = "finish", reportWasRunning = false;
+var reportKind = "finish";
 function drawPctChart() {
   var cv = el.pctChart, c = cv.getContext("2d");
   var w = cv.width, h = cv.height, padL = 64, padR = 16, padT = 18, padB = 30;
@@ -5588,14 +6715,58 @@ function drawPctChart() {
   c.fillStyle = last >= 95 ? "#57d977" : last >= 85 ? "#ffb03a" : "#e23b30"; c.fill();
   c.strokeStyle = "#fff"; c.lineWidth = 2.4; c.stroke();
 }
-function showReport(kind) {
+function showReport(kind, celebrate) {
   if (typeof stopCoachVoice === "function") stopCoachVoice();
   reportKind = kind;
-  if (kind === "summary") { reportWasRunning = S.running; S.running = false; }
+  if (kind === "summary") holdPause("report");
   var r = computeReport();
   el.finTitle.textContent = kind === "finish" ? t("finTitleFinish") : t("finTitleReport");
-  el.finLead.textContent = kind === "finish" ? t("finLeadFinish")
+  el.finLead.textContent = kind === "finish"
+    ? t("finLeadLevel", { n: curLevel, name: courseName(curLevel), g: passGradeOf(curLevel) })
     : (S.mode === "course" ? t("finLeadCourse") : t("finLeadFree"));
+  var banner = document.getElementById("unlockBanner");
+  var nextBtn = document.getElementById("nextLevelBtn");
+  var certCard = document.getElementById("certCard");
+  if (kind === "finish" && lastFinishResult) {
+    var fr = lastFinishResult, msg, needGrade = false;
+    if (fr.cert) msg = t("finCertBanner");
+    else if (!fr.nextLevel && fr.certHeld) { msg = t("finCertKept"); needGrade = true; }
+    else if (!fr.nextLevel) { msg = t("finNeedS"); needGrade = true; }
+    else if (fr.newlyUnlocked && fr.nextLevel >= COURSES.length) msg = t("finUnlockFinal");
+    else if (fr.newlyUnlocked)
+      msg = t("finUnlockNext", { n: fr.nextLevel, g: passGradeOf(fr.nextLevel) });
+    /* Already unlocked before this run: say so even below the pass
+       grade, and keep the next-level button (nextOpen). */
+    else if (fr.alreadyOpen || fr.nextOpen)
+      msg = t("finNextReady", { n: fr.nextLevel, g: passGradeOf(fr.nextLevel) });
+    else { msg = t("finNeedGrade", { c: fr.level, g: fr.passGrade }); needGrade = true; }
+    banner.textContent = msg;
+    banner.className = "on" + (needGrade ? " needB" : "");
+    nextBtn.hidden = !fr.nextOpen;
+    if (fr.nextOpen) nextBtn.textContent = t("nextLevel", { n: fr.nextLevel });
+    /* certificate card only on an S finish of the final level */
+    if (fr.cert) {
+      var dateStr = new Date().toLocaleDateString(LANG_META[curLang].htmlLang,
+        { year: "numeric", month: "long", day: "numeric" });
+      lastCert = { score: r.score, time: fmtTime(S.time), date: dateStr };
+      document.getElementById("certBody").textContent = t("certBody");
+      document.getElementById("certMeta").textContent =
+        t("certMeta", { date: dateStr, score: r.score, time: fmtTime(S.time) });
+      certCard.hidden = false;
+    } else certCard.hidden = true;
+  } else {
+    banner.textContent = ""; banner.className = "";
+    nextBtn.hidden = true;
+    certCard.hidden = true;
+  }
+  var verdict = document.getElementById("finVerdict");
+  if (kind === "finish" && lastFinishResult) {
+    verdict.firstChild.textContent = lastFinishResult.passed ? t("finSuccess") : t("finFail");
+    verdict.className = "on " + (lastFinishResult.passed ? "pass" : "fail");
+  } else {
+    verdict.className = "";
+    verdict.firstChild.textContent = "";
+  }
   el.finGrade.textContent = r.grade;
   el.finComment.textContent = r.comment;
   el.finTime.textContent = fmtTime(S.time);
@@ -5620,20 +6791,107 @@ function showReport(kind) {
   el.finDist.textContent = Math.round(S.distance) + "m";
   el.finTopSpeed.textContent = r.topSpeed.toFixed(1) + "kn";
   el.finScore.textContent = t("scorePts", { n: r.score });
-  document.getElementById("againCourse").textContent = kind === "finish" ? t("againCourse") : t("continueSail");
-  document.getElementById("againFree").textContent = kind === "finish" ? t("freeSail") : t("startOver");
+  document.getElementById("againCourse").textContent = kind === "finish"
+    ? t("retryLevel", { n: curLevel }) : t("continueSail");
+  document.getElementById("endBtn").textContent = kind === "finish" ? t("endCourse") : t("startOver");
   el.finishOverlay.classList.remove("hidden");
   drawPctChart();
+  if (celebrate) {
+    /* 뿅: scale-up pop, plus the achievement fanfare on a pass only */
+    var card = el.finishOverlay.querySelector(".card");
+    card.classList.remove("popIn");
+    void card.offsetWidth;              /* restart the animation */
+    card.classList.add("popIn");
+    if (lastFinishResult && lastFinishResult.passed
+        && typeof playFinishFanfare === "function") playFinishFanfare();
+  }
 }
+var lastCert = null;
+function drawCertificate() {
+  var cv = document.createElement("canvas");
+  cv.width = 1200; cv.height = 850;
+  var c = cv.getContext("2d");
+  var grad = c.createLinearGradient(0, 0, 1200, 850);
+  grad.addColorStop(0, "#fdf6e3"); grad.addColorStop(1, "#f3e2ba");
+  c.fillStyle = grad; c.fillRect(0, 0, 1200, 850);
+  c.strokeStyle = "#b8860b"; c.lineWidth = 6; c.strokeRect(26, 26, 1148, 798);
+  c.lineWidth = 2; c.strokeRect(44, 44, 1112, 762);
+  c.textAlign = "center"; c.textBaseline = "middle";
+  c.fillStyle = "#5a3d0c";
+  c.font = "900 62px 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', sans-serif";
+  c.fillText(t("certTitle"), 600, 140);
+  c.fillStyle = "#c9a24b"; c.fillRect(520, 196, 160, 3);
+  /* little sailboat */
+  c.save(); c.translate(600, 300);
+  c.fillStyle = "#ffffff"; c.strokeStyle = "#8a6a24"; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(6, -78); c.lineTo(6, 34); c.lineTo(72, 34); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = "#ffe9bd";
+  c.beginPath(); c.moveTo(-8, -58); c.lineTo(-8, 34); c.lineTo(-58, 34); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = "#6e5216";
+  c.beginPath(); c.moveTo(-78, 46); c.lineTo(84, 46); c.lineTo(58, 74); c.lineTo(-52, 74); c.closePath(); c.fill();
+  c.strokeStyle = "#7cc4f2"; c.lineWidth = 5; c.lineCap = "round";
+  c.beginPath(); c.moveTo(-96, 96); c.quadraticCurveTo(-48, 82, 0, 96);
+  c.quadraticCurveTo(48, 110, 96, 96); c.stroke();
+  c.restore();
+  /* body, wrapped */
+  c.fillStyle = "#4a3a20";
+  c.font = "600 33px 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', sans-serif";
+  var words = t("certBody").split(" "), lines = [], line = "";
+  words.forEach(function (w) {
+    var test = line ? line + " " + w : w;
+    if (c.measureText(test).width > 900 && line) { lines.push(line); line = w; }
+    else line = test;
+  });
+  if (line) lines.push(line);
+  lines.forEach(function (ln, i) { c.fillText(ln, 600, 478 + i * 52); });
+  /* gold S seal */
+  var sx = 972, sy = 648;
+  var sg = c.createRadialGradient(sx - 26, sy - 26, 10, sx, sy, 84);
+  sg.addColorStop(0, "#f2cd72"); sg.addColorStop(0.62, "#c99327"); sg.addColorStop(1, "#9a6f14");
+  c.beginPath(); c.arc(sx, sy, 80, 0, Math.PI * 2); c.fillStyle = sg; c.fill();
+  c.setLineDash([7, 6]); c.strokeStyle = "rgba(255,248,230,.9)"; c.lineWidth = 3;
+  c.beginPath(); c.arc(sx, sy, 68, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+  c.fillStyle = "#fff8e6";
+  c.font = "900 62px 'Noto Sans KR', sans-serif";
+  c.fillText("S", sx, sy - 14);
+  c.font = "900 19px 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', sans-serif";
+  c.fillText(t("certSeal"), sx, sy + 34);
+  /* meta */
+  c.fillStyle = "#8a6a24";
+  c.font = "800 29px 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', sans-serif";
+  var meta = lastCert
+    ? t("certMeta", { date: lastCert.date, score: lastCert.score, time: lastCert.time }) : "";
+  c.fillText(meta, 600, 748);
+  return cv;
+}
+document.getElementById("certDownload").addEventListener("click", function () {
+  drawCertificate().toBlob(function (blob) {
+    if (!blob) return;
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = "sailing-certificate.png";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }, "image/png");
+});
 function closeReport() {
   el.finishOverlay.classList.add("hidden");
-  if (reportKind === "summary" && reportWasRunning && !S.finished) S.running = true;
+  if (reportKind === "summary") releasePause("report");
 }
-function showFinish() { showReport("finish"); }
+function showFinish() {
+  if (!S.progressRecorded) {
+    S.progressRecorded = true;
+    lastFinishResult = recordFinishProgress(computeReport().grade);
+  }
+  showReport("finish", true);
+}
 document.getElementById("startCourse").addEventListener("click", function () {
   ensureSailAudio();
-  el.startOverlay.classList.add("hidden"); reset("course", true);
-  showToast(t("tackToMark1"));
+  el.startOverlay.classList.add("hidden"); reset("course", true, 1);
+});
+document.getElementById("nextLevelBtn").addEventListener("click", function () {
+  if (curLevel < COURSES.length && progress.unlocked > curLevel)
+    selectLevel(curLevel + 1, true);
 });
 document.getElementById("startFree").addEventListener("click", function () {
   ensureSailAudio();
@@ -5641,11 +6899,17 @@ document.getElementById("startFree").addEventListener("click", function () {
 });
 document.getElementById("againCourse").addEventListener("click", function () {
   ensureSailAudio();
-  if (reportKind === "summary") closeReport(); else reset("course", true);
+  if (reportKind === "summary") closeReport(); else reset("course", true, curLevel);
 });
-document.getElementById("againFree").addEventListener("click", function () {
+document.getElementById("endBtn").addEventListener("click", function () {
   ensureSailAudio();
-  if (reportKind === "summary") reset(S.mode, true); else reset("free", true);
+  if (reportKind === "summary") { reset(S.mode, true, curLevel); return; }
+  /* End: back to the main screen, course reset to level 1 */
+  el.finishOverlay.classList.add("hidden");
+  document.body.classList.add("atStart");
+  el.startOverlay.classList.remove("hidden");
+  reset("course", false, 1);
+  measureLayout();
 });
 document.getElementById("reportBtn").addEventListener("click", function () { showReport("summary"); });
 el.finishOverlay.addEventListener("click", function (e) {
@@ -5656,7 +6920,7 @@ document.getElementById("resetBtn").addEventListener("click", function () {
   el.startOverlay.classList.add("hidden"); reset(S.mode, true);
 });
 /* ---------- help cards: page through, pause while open ---------- */
-var helpPage = 0, helpWasRunning = false;
+var helpPage = 0;
 var helpOverlayEl = document.getElementById("helpOverlay");
 var helpTrackEl = document.getElementById("helpTrack");
 var helpPageCount = HELP_PAGES.en.length;
@@ -5681,8 +6945,7 @@ function showHelpPage(idx) {
 }
 function openHelp() {
   if (!helpOverlayEl.classList.contains("hidden")) return;
-  helpWasRunning = S.running && !S.finished;
-  S.running = false;
+  holdPause("help");                       // pause while the ? cards are open
   if (typeof stopCoachVoice === "function") stopCoachVoice();
   showHelpPage(helpPage);
   helpOverlayEl.classList.remove("hidden");
@@ -5690,8 +6953,7 @@ function openHelp() {
 function closeHelp() {
   if (helpOverlayEl.classList.contains("hidden")) return;
   helpOverlayEl.classList.add("hidden");
-  if (helpWasRunning && !S.finished) S.running = true;
-  helpWasRunning = false;
+  releasePause("help");   // resumes only if nothing else holds the pause
 }
 document.getElementById("helpBtn").addEventListener("click", openHelp);
 document.getElementById("helpClose").addEventListener("click", closeHelp);
@@ -5730,6 +6992,10 @@ showHelpPage(0);
    cut in after ~3.5 s), and it respects 소리 mute + the 코치 음성
    option. The help cards are silent — this voice is the coach's.   */
 var coachVoiceOn = true, coachSpeaking = false;
+try {
+  var savedVoice = window.localStorage.getItem("sailing-voice");
+  if (savedVoice !== null) coachVoiceOn = savedVoice === "1";
+} catch (err) {}
 var coachVoiceTimer = 0, coachVoiceEndTimer = 0, radioCtx = null;
 var coachVoiceSeq = 0;                     // invalidates stale utterance callbacks
 var lastCoachSpokenKey = "", lastCoachSpokenAt = -1e9;
@@ -5896,8 +7162,21 @@ document.addEventListener("visibilitychange", function () {
 var optionsPanelEl = document.getElementById("optionsPanel");
 var optBtnEl = document.getElementById("optBtn");
 var coachOn = true, infoDetail = false;
+try {
+  var savedCoach = window.localStorage.getItem("sailing-coach");
+  if (savedCoach !== null) coachOn = savedCoach === "1";
+  infoDetail = window.localStorage.getItem("sailing-info") === "detail";
+} catch (err) {}
 function setOptionsOpen(open) {
+  if (open) {
+    holdPause("options");                  // pause while options are open
+    if (typeof stopCoachVoice === "function") stopCoachVoice();
+  } else {
+    releasePause("options");   // map/help/report opened from here keep holding
+  }
   optionsPanelEl.classList.toggle("hidden", !open);
+  var backdrop = document.getElementById("optionsBackdrop");
+  if (backdrop) backdrop.classList.toggle("hidden", !open);
   optBtnEl.classList.toggle("open", open);
   optBtnEl.setAttribute("aria-expanded", open ? "true" : "false");
   optBtnEl.setAttribute("aria-label", open ? t("optionsClose") : t("optionsOpen"));
@@ -5926,6 +7205,7 @@ document.getElementById("camSeg").addEventListener("click", function (e) {
 });
 document.getElementById("coachBtn").addEventListener("click", function () {
   coachOn = !coachOn;
+  try { window.localStorage.setItem("sailing-coach", coachOn ? "1" : "0"); } catch (err) {}
   document.body.classList.toggle("coachOff", !coachOn);
   var state = document.getElementById("coachState");
   state.textContent = coachOn ? t("on") : t("off");
@@ -5935,6 +7215,7 @@ document.getElementById("coachBtn").addEventListener("click", function () {
 });
 document.getElementById("voiceBtn").addEventListener("click", function () {
   coachVoiceOn = !coachVoiceOn;
+  try { window.localStorage.setItem("sailing-voice", coachVoiceOn ? "1" : "0"); } catch (err) {}
   var state = document.getElementById("voiceState");
   state.textContent = coachVoiceOn ? t("on") : t("off");
   state.classList.toggle("off", !coachVoiceOn);
@@ -5951,12 +7232,34 @@ document.getElementById("infoSeg").addEventListener("click", function (e) {
   var v = e.target && e.target.dataset ? e.target.dataset.info : null;
   if (!v) return;
   infoDetail = v === "detail";
+  try { window.localStorage.setItem("sailing-info", infoDetail ? "detail" : "simple"); } catch (err) {}
   document.body.classList.toggle("infoDetail", infoDetail);
   for (var i = 0; i < this.children.length; i++)
     this.children[i].classList.toggle("on", this.children[i].dataset.info === v);
   measureLayout();
 });
 updateCamSeg();
+
+/* restore the saved options into the panel and page — options are
+   remembered, never reset (language + BGM already were) */
+(function restoreOptionsUI() {
+  document.body.classList.toggle("coachOff", !coachOn);
+  document.body.classList.toggle("infoDetail", infoDetail);
+  var cs = document.getElementById("coachState"), cb = document.getElementById("coachBtn");
+  cs.textContent = coachOn ? t("on") : t("off");
+  cs.classList.toggle("off", !coachOn);
+  cb.setAttribute("aria-pressed", coachOn ? "true" : "false");
+  cb.setAttribute("aria-label", coachOn ? t("coachOffAria") : t("coachOnAria"));
+  var vs = document.getElementById("voiceState"), vb = document.getElementById("voiceBtn");
+  vs.textContent = coachVoiceOn ? t("on") : t("off");
+  vs.classList.toggle("off", !coachVoiceOn);
+  vb.setAttribute("aria-pressed", coachVoiceOn ? "true" : "false");
+  vb.setAttribute("aria-label", coachVoiceOn ? t("voiceOffAria") : t("voiceOnAria"));
+  var seg = document.getElementById("infoSeg");
+  for (var i = 0; i < seg.children.length; i++)
+    seg.children[i].classList.toggle("on",
+      seg.children[i].dataset.info === (infoDetail ? "detail" : "simple"));
+})();
 
 /* ---------- main loop ---------- */
 var lastTs = performance.now();
@@ -5968,13 +7271,14 @@ function frame(ts) {
     S.time += dt;
     stepPhysics(dt * TIME_SCALE);
   } else {
+    /* paused (main screen, map, options, help, report, finish):
+       boat, clock and wind/gusts all freeze — the wind must not
+       change behind a popup. Only gentle idle motion carries on. */
     S.simT += dt * 0.35;   // gentle idle motion behind overlays
     S.luff = clamp((48 - S.twaDeg) / 18, 0, 1);
-    if (!mapOpen && el.finishOverlay.classList.contains("hidden"))
-      updateGusts(dt * 0.55);
   }
-  updateStreaks(dt * (S.running ? TIME_SCALE : 0.6));
-  updateSliderUI(dt);
+  updateStreaks(dt * (S.running ? TIME_SCALE : 0));
+  updateSliderUI(S.running ? dt : 0);      // helm/sheets frozen while paused
   updateSailAudio(dt);
   updateMinimapZoom(dt);
   render3D(dt, ts / 1000);
@@ -5990,6 +7294,7 @@ function frame(ts) {
 }
 buildLangPickers();
 applyLanguage(curLang, false);
+renderLevelPickers();
 updateProgressDots();
 updateHUD();
 measureLayout();
@@ -5999,19 +7304,34 @@ requestAnimationFrame(frame);
 /* debug / verification handle (not part of the UI) */
 window.SAIL = {
   get state() { return S; },
-  marks: MARKS, bounds: BOUNDS, rocks: ROCKS, islands: ISLANDS,
+  get marks() { return MARKS; },
+  courses: COURSES, bounds: BOUNDS, rocks: ROCKS, islands: ISLANDS,
+  get level() { return curLevel; },
+  get progress() { return progress; },
+  selectLevel: selectLevel, courseDistance: courseDistance,
+  passGradeOf: passGradeOf, diff: curDiff, recordFinish: recordFinishProgress,
   openMap: openMap, closeMap: closeMap, cycleCamera: cycleCamera,
   setLanguage: function (code) { applyLanguage(code, true); },
   get language() { return curLang; },
   get camMode() { return camMode; },
   camera: function () {
-    return { mode: camMode, zoom: +camZoom.toFixed(4), target: camZoomTo,
+    return { mode: camMode, shot: camMode === 3 ? dynShot : camMode,
+             reason: camMode === 3 ? dynReason : "manual",
+             shotAge: +dynShotT.toFixed(2), pending: dynPending,
+             pendingT: +dynPendingT.toFixed(2),
+             trans: +dynTransT.toFixed(3), sideSm: +camSideSm.toFixed(3),
+             zoom: +camZoom.toFixed(4), target: camZoomTo,
              manipulating: camManipulating, idleTime: +camIdleTime.toFixed(2) };
   },
   minimap: function () {
     return { span: +mmSpan.toFixed(1), target: mmTarget,
              manipulating: mmManipulating, hold: +mmHoldT.toFixed(2) };
   },
+  mapView: function () {
+    return { open: mapOpen, zoomPct: mapZoomPct, cx: +mapCx.toFixed(1),
+             cy: +mapCy.toFixed(1), min: MAP_ZOOM_MIN, max: MAP_ZOOM_MAX };
+  },
+  setMapZoom: setMapZoom,
   report: computeReport, showReport: showReport, coach: coachCandidate,
   get mapOpen() { return mapOpen; },
   audio: function () {
@@ -6040,10 +7360,24 @@ window.SAIL = {
              tts: ttsAvailable(), coachVoice: !!pickCoachVoice(), lang: curLang };
   },
   setOptionsOpen: setOptionsOpen,
+  paused: function () {
+    return { holds: Object.keys(pauseHolds), paused: gamePaused(),
+             running: S.running, sailStarted: sailStarted,
+             finished: S.finished };
+  },
   help: function () {
     return { open: !helpOverlayEl.classList.contains("hidden"),
              page: helpPage, pages: helpPageCount, running: S.running,
              atStart: document.body.classList.contains("atStart") };
+  },
+  wildlife: function () {
+    var plan = wildlifePlan();
+    return { free: plan.free, birds: plan.birds, dolphins: plan.dolphins,
+             whale: plan.whale, level: curLevel, mode: S.mode,
+             gullTimer: +gullFlock.timer.toFixed(1),
+             gullScale: gulls.length ? +gulls[0].scale.x.toFixed(2) : 0,
+             dolphinPitch: dolphins.length ? +dolphins[0].rotation.x.toFixed(3) : 0,
+             dolphinOrder: dolphins.length ? dolphins[0].rotation.order : "" };
   },
   spawnGulls: function () { spawnGullFlock(true); },
   spawnDolphins: function () { spawnDolphins(); dolphinPod.age = 5.35; },
@@ -6060,7 +7394,7 @@ window.SAIL = {
              whaleActive: whaleVisit.active, whaleAge: +whaleVisit.age.toFixed(1),
              whaleTimer: +whaleVisit.timer.toFixed(1) };
   },
-  reset: function (mode) { reset(mode || "course", true); },
+  reset: function (mode, level) { reset(mode || "course", true, level); },
   spawnGustAt: function (x, y, strength) {
     S.gusts.push({ x: x, y: y, rx: 60, ry: 32, strength: strength || 8,
                    shift: -4, age: 5, life: 60 });
@@ -6077,7 +7411,7 @@ window.SAIL = {
     if (o.jibSheetDeg !== undefined) S.jibSheetDeg = o.jibSheetDeg;
     if (o.boomDeg !== undefined) S.boomDeg = o.boomDeg;
     if (o.jibDeg !== undefined) S.jibDeg = o.jibDeg;
-    S.running = true;
+    sailStarted = true; pauseHolds = {}; S.running = true;
   },
   holdJib: function (dir, seconds) {
     /* simulate holding jib sheet rope(s) / Q/E for `seconds`:
@@ -6114,7 +7448,7 @@ window.SAIL = {
   dragJibButton: function (side, dyPx) { return this.dragJibRope(side, dyPx); },
   step: function (seconds, slider) {
     if (slider !== undefined) S.slider = slider;
-    S.running = true;
+    sailStarted = true; pauseHolds = {}; S.running = true;
     stepPhysics(seconds);
     return {
       headingDeg: ((S.heading / DEG) % 360 + 360) % 360,
