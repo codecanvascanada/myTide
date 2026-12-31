@@ -1,0 +1,17 @@
+{
+  "left": [
+    {
+      "image": "banners/left.svg",
+      "link": "https://www.youtube.com/",
+      "title": "YouTube"
+    }
+  ],
+  "popup": [],
+  "right": [
+    {
+      "image": "banners/right.jpg",
+      "link": "https://www.youtube.com/",
+      "title": "YouTube"
+    }
+  ]
+}

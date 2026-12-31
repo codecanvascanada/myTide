@@ -67,6 +67,16 @@
         .nav-tab.active { color: #0077be; border-bottom-color: #0077be; }
         .nav-tab:focus-visible { outline: 2px solid #0077be; outline-offset: -2px; }
 
+
+        /* Side banners (desktop only) */
+        .side-banner { display: none; }
+        @media (min-width: 1400px) {
+            .side-banner { display: block; position: fixed; top: 150px; width: 160px; height: 600px; z-index: 3000; }
+            .side-banner.left { left: calc(50% - 700px); }
+            .side-banner.right { right: calc(50% - 700px); }
+            .side-banner img { width: 160px; height: 600px; display: block; border-radius: 16px; }
+        }
+
         /* Layout */
         .app-wrapper { max-width: 1000px; margin: 0 auto; padding: 25px 20px; box-sizing: border-box; min-height: 70vh; }
         .view { display: none; flex-direction: column; gap: 20px; }
@@ -199,6 +209,10 @@
     </div>
 </nav>
 
+
+<a class="side-banner left" id="sideBannerLeft" href="#" target="_blank" rel="noopener"><img alt="Banner"></a>
+<a class="side-banner right" id="sideBannerRight" href="#" target="_blank" rel="noopener"><img alt="Banner"></a>
+
 <div class="app-wrapper">
 
     <!-- ===== TIDE (first page) ===== -->
@@ -260,7 +274,7 @@
                 Please support Tide Canada. Your donation goes toward site maintenance and promotion.
             </p>
             <div class="donate-buttons">
-                <button type="button" class="donate-btn paypal" id="openDonateModalBtn">💙 Donate with PayPal</button>
+                <a class="donate-btn paypal" href="https://paypal.me/YonghoJI" target="_blank" rel="noopener">💙 Donate with PayPal</a>
             </div>
             <p class="donate-note">Donations are voluntary and non-refundable. Tide Canada is not a registered charity, so donations are not tax-deductible.</p>
         </section>
@@ -573,20 +587,6 @@
 
 </div>
 
-<!-- Donation Popup Modal -->
-<div class="donate-modal-backdrop open" id="donateModal" role="dialog" aria-modal="true" aria-labelledby="donateModalTitle">
-    <div class="donate-modal">
-        <button type="button" class="donate-modal-close" id="closeDonateModalBtn" aria-label="Close popup">&times;</button>
-        <h3 id="donateModalTitle">🌊 Support Tide Canada</h3>
-        <p>Please donate to keep Tide Canada running!</p>
-        <p class="highlight-end">December 2026 will be our final month of operation.</p>
-        <p>With your donation, we can continue operating in 2027.</p>
-        <div class="donate-modal-actions">
-            <a class="donate-btn paypal" href="https://paypal.me/YonghoJI" target="_blank" rel="noopener">💙 Donate with PayPal</a>
-            <button type="button" class="donate-modal-cancel" id="cancelDonateModalBtn">Close</button>
-        </div>
-    </div>
-</div>
 
 <footer class="site-footer">
     <div class="footer-content">
@@ -602,44 +602,6 @@
 </footer>
 
 <script>
-    /* ---------- Donation popup ---------- */
-    (function initDonateModal() {
-        const openBtn = document.getElementById('openDonateModalBtn');
-        const modal = document.getElementById('donateModal');
-        const closeBtn = document.getElementById('closeDonateModalBtn');
-        const cancelBtn = document.getElementById('cancelDonateModalBtn');
-        if (!openBtn || !modal) return;
-
-        function openModal() {
-            modal.classList.add('open');
-        }
-        function closeModal() {
-            modal.classList.remove('open');
-        }
-
-        openBtn.addEventListener('click', openModal);
-        if (closeBtn) closeBtn.addEventListener('click', closeModal);
-        if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal) closeModal();
-        });
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
-        });
-
-        openModal();
-    })();
-
-    setTimeout(() => {
-        const loader = document.getElementById('app-loader');
-        if (loader) { loader.style.opacity = '0'; setTimeout(() => { loader.style.display = 'none'; }, 500); }
-    }, 1500);
-
-    document.addEventListener('DOMContentLoaded', () => {
-        try { if (typeof Chart !== 'undefined') Chart.register(ChartDataLabels); initApp(); }
-        catch (e) { console.error("Init Error", e); }
-    });
-
     /* ---------- View switching (top menu) ---------- */
     const VIEWS = ['tide', 'map', 'wind', 'weather', 'guide', 'about', 'terms', 'privacy', 'contact'];
     const VIEW_TITLES = {
@@ -1150,6 +1112,22 @@
 
     function changeDate(off) { currentDate.setDate(currentDate.getDate() + off); updateDateDisplay(); fetchTideData(); }
     function updateDateDisplay() { document.getElementById('dateDisplay').innerText = currentDate.toLocaleDateString('en-CA'); }
+</script>
+
+<script>
+fetch('banners.json').then(r=>r.json()).then(d=>{
+  [['left','sideBannerLeft'],['right','sideBannerRight']].forEach(([k,id])=>{
+    const b=(d[k]||[])[0], el=document.getElementById(id);
+    if(!b||!el){ if(el) el.style.display='none'; return; }
+    el.href=b.link||'#'; const img=el.querySelector('img'); img.src=b.image; img.alt=b.title||'Banner';
+  });
+}).catch(()=>{
+  const d={left:[{image:'banners/left.svg',link:'https://www.youtube.com/',title:'YouTube'}],right:[{image:'banners/right.jpg',link:'https://www.youtube.com/',title:'YouTube'}]};
+  [['left','sideBannerLeft'],['right','sideBannerRight']].forEach(([k,id])=>{
+    const b=d[k][0], el=document.getElementById(id); if(!el) return;
+    el.href=b.link; const img=el.querySelector('img'); img.src=''+b.image; img.alt=b.title;
+  });
+});
 </script>
 </body>
 </html>
