@@ -1,16 +1,16 @@
 {
   "left": [
     {
-      "image": "banners/left.svg",
-      "link": "https://www.youtube.com/",
-      "title": "YouTube"
+      "image": "banners/left.jpg",
+      "link": "https://www.facebook.com/marketplace/item/1860730341920654",
+      "title": "boat"
     }
   ],
   "popup": [],
   "right": [
     {
       "image": "banners/right.jpg",
-      "link": "https://www.youtube.com/shorts/fqVF-7BJkCQ",
+      "link": "https://www.youtube.com/",
       "title": "YouTube"
     }
   ]
