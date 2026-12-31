@@ -7,7 +7,7 @@
 <meta name="description" content="Play the Tide Canada sailing simulator game. Trim the sails, catch the gusts, and sail the course.">
 <style>
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #0b2239; }
+  html, body { margin: 0; padding: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f4f6f9; }
   body { display: flex; flex-direction: column; height: 100dvh; }
   .top-header { background: white; padding: 0 30px; height: 70px; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 5000; }
   .site-logo { font-size: 1.8rem; font-weight: 900; color: #0077be; cursor: pointer; white-space: nowrap; text-decoration: none; }
@@ -18,7 +18,16 @@
   .nav-tab:hover { background-color: #f1f8ff; color: #0077be; }
   .nav-tab.active { color: #0077be; border-bottom-color: #0077be; }
   .nav-tab:focus-visible { outline: 2px solid #0077be; outline-offset: -2px; }
-  iframe.game { flex: 1 1 auto; width: 100%; border: 0; display: block; min-height: 0; }
+  .game-wrap { flex: 1 1 auto; min-height: 0; display: flex; justify-content: center; background: #f4f6f9; }
+  iframe.game { flex: 1 1 auto; width: 100%; max-width: 1000px; border: 0; display: block; min-height: 0; }
+  .side-banner { display: none; }
+  @media (min-width: 1400px) {
+    .side-banner { display: block; position: fixed; top: 150px; width: 160px; height: 600px; z-index: 3000; }
+    .side-banner.left { left: calc(50% - 700px); }
+    .side-banner.right { right: calc(50% - 700px); }
+    .side-banner img { width: 160px; height: 600px; display: block; border-radius: 16px; }
+  }
+  @media (max-width: 1399px) { iframe.game { max-width: none; } }
   @media (max-width: 700px) {
     .top-header { height: auto; padding: 12px 20px; }
     .site-logo { font-size: 1.5rem; }
@@ -41,6 +50,24 @@
     <a href="./" class="nav-tab active" aria-current="page">⛵ Sailing Game</a>
   </div>
 </nav>
-<iframe class="game" src="sailing.html" title="Sailing Game" allow="autoplay; fullscreen" allowfullscreen></iframe>
+<a class="side-banner left" id="sideBannerLeft" href="#" target="_blank" rel="noopener"><img alt="Banner"></a>
+<a class="side-banner right" id="sideBannerRight" href="#" target="_blank" rel="noopener"><img alt="Banner"></a>
+<div class="game-wrap"><iframe class="game" src="sailing.html" title="Sailing Game" allow="autoplay; fullscreen"></iframe></div>
+<script>
+fetch('../banners.json').then(r=>r.json()).then(d=>{
+  [['left','sideBannerLeft'],['right','sideBannerRight']].forEach(([k,id])=>{
+    const b=(d[k]||[])[0], el=document.getElementById(id);
+    if(!b||!el){ if(el) el.style.display='none'; return; }
+    el.href=b.link||'#'; const img=el.querySelector('img');
+    img.src=b.image.startsWith('http')?b.image:'../'+b.image; img.alt=b.title||'Banner';
+  });
+}).catch(()=>{
+  const d={left:[{image:'banners/left.svg',link:'https://www.youtube.com/',title:'YouTube'}],right:[{image:'banners/right.jpg',link:'https://www.youtube.com/',title:'YouTube'}]};
+  [['left','sideBannerLeft'],['right','sideBannerRight']].forEach(([k,id])=>{
+    const b=d[k][0], el=document.getElementById(id); if(!el) return;
+    el.href=b.link; const img=el.querySelector('img'); img.src='../'+b.image; img.alt=b.title;
+  });
+});
+</script>
 </body>
 </html>
