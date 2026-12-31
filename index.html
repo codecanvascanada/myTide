@@ -1135,7 +1135,7 @@ function renderBanners(d){
     });
   });
 }
-fetch('banners.json').then(r=>r.json()).then(renderBanners).catch(()=>renderBanners({left:[{image:'banners/left.jpg',link:'https://www.facebook.com/marketplace/item/1860730341920654',title:'30 ft Sailboat For Sale'}],right:[{image:'banners/right.jpg',link:'https://www.youtube.com/',title:'YouTube'},{image:'banners/right2.jpeg',link:'https://www.youtube.com/',title:'YouTube'}]}));
+fetch('banners.json').then(r=>r.json()).then(renderBanners).catch(()=>{});
 </script>
 </body>
 </html>
