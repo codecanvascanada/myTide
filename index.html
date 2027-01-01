@@ -31,9 +31,9 @@
     }
     </script>
 
-    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@2.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
-    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@2.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
@@ -98,8 +98,7 @@
         .date-display { flex-grow: 1; text-align: center; line-height: 40px; font-weight: bold; }
         .info-box { background: #e3f2fd; color: #0d47a1; padding: 12px; text-align: center; border-radius: 8px; margin-bottom: 15px; font-weight: bold; font-size: 0.95rem; }
         .loading-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 50; border-radius: 16px; }
-        #tideChart, #weeklyChart { width: 100% !important; height: 350px !important; }
-        .leaflet-container canvas { width: auto !important; height: auto !important; }
+        canvas { width: 100% !important; height: 350px !important; }
         /* Mobile: give the daily tide graph a wider, less vertically stretched feel */
         @media (max-width: 600px) {
             .card:has(#tideChart) { padding: 14px; }
@@ -192,7 +191,7 @@
     <div class="site-logo" onclick="location.href='/'">TideCanada.com</div>
     <div class="header-search-wrapper">
         <div class="search-box">
-            <input type="text" id="stationSearch" class="search-input" placeholder="Search Canada / US (e.g. Steveston, Seattle)" oninput="filterStations()">
+            <input type="text" id="stationSearch" class="search-input" placeholder="Search location (e.g. Halifax, Steveston)" oninput="filterStations()">
             <button class="search-btn">🔍</button>
         </div>
         <ul id="suggestions" class="suggestions-list"></ul>
@@ -301,9 +300,6 @@
                     <li><a href="/?code=08615&name=Tofino" class="seo-link">Tofino Tide</a></li>
                     <li><a href="#" onclick="alert('Use search bar for East Coast stations currently.'); return false;" class="seo-link">Halifax (NS)</a></li>
                     <li><a href="#" onclick="alert('Use search bar for East Coast stations currently.'); return false;" class="seo-link">Saint John (NB)</a></li>
-                    <li><a href="/?code=US-9447130&name=Seattle%2C%20WA%20(US)" class="seo-link">Seattle Tide (US)</a></li>
-                    <li><a href="/?code=US-9414290&name=San%20Francisco%2C%20CA%20(US)" class="seo-link">San Francisco Tide (US)</a></li>
-                    <li><a href="/?code=US-8518750&name=The%20Battery%2C%20NY%20(US)" class="seo-link">New York Tide (US)</a></li>
                 </ul>
             </div>
         </section>
@@ -427,7 +423,7 @@
 
             <h3>Where our data comes from</h3>
             <p>
-                Canadian tide predictions are retrieved from the <strong>Canadian Hydrographic Service (Fisheries and Oceans Canada)</strong> Integrated Water Level System; U.S. tide predictions come from <strong>NOAA CO-OPS</strong> (MLLW datum). Weather data comes from <strong>Open-Meteo</strong> in Canada and the <strong>U.S. National Weather Service</strong> in the United States, wind visualization is provided by <strong>Windy</strong>, and base maps use <strong>OpenStreetMap</strong> contributors. We display this information as we receive it and do not alter the underlying predictions.
+                Tide predictions are retrieved from the <strong>Canadian Hydrographic Service (Fisheries and Oceans Canada)</strong> Integrated Water Level System. Weather data comes from <strong>Open-Meteo</strong>, wind visualization is provided by <strong>Windy</strong>, and base maps use <strong>OpenStreetMap</strong> contributors. We display this information as we receive it and do not alter the underlying predictions.
             </p>
 
             <h3>Important note</h3>
@@ -522,8 +518,7 @@
             <h3>3. Third-party services</h3>
             <p>To provide the Site, your browser connects directly to these services, which have their own privacy practices:</p>
             <ul>
-                <li><strong>Fisheries and Oceans Canada (Canadian Hydrographic Service)</strong> for Canadian tide and station data</li>
-                <li><strong>NOAA CO-OPS</strong> for U.S. tide predictions and <strong>U.S. National Weather Service</strong> for U.S. weather</li>
+                <li><strong>Fisheries and Oceans Canada (Canadian Hydrographic Service)</strong> for tide and station data</li>
                 <li><strong>Open-Meteo</strong> for weather forecasts</li>
                 <li><strong>Windy</strong> for the embedded wind map</li>
                 <li><strong>OpenStreetMap</strong> for map tiles</li>
@@ -633,26 +628,11 @@
         if (name === 'tide') setTimeout(() => { if (myChart) myChart.resize(); if (weeklyChart) weeklyChart.resize(); }, 50);
 
         const active = document.querySelector('.nav-tab.active');
-        if (active && active.scrollIntoView) { try { active.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch(e){} }
+        if (active) active.scrollIntoView({ block: 'nearest', inline: 'center' });
         window.scrollTo({ top: 0 });
     }
 
     window.addEventListener('hashchange', () => showView(location.hash.replace('#', '')));
-
-    /* ---------- Safe storage / fetch (sandbox previews can block both) ---------- */
-    const store = {
-        get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
-        set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
-    };
-    async function fetchTimeout(url, opts, ms) {
-        const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-        const timer = ctl ? setTimeout(() => ctl.abort(), ms || 15000) : null;
-        try { return await fetch(url, Object.assign({}, opts || {}, ctl ? { signal: ctl.signal } : {})); }
-        catch (e) {
-            if (e && e.name === 'AbortError') throw e;
-            return fetch(url, opts || {}); // retry once without signal if the browser rejects it
-        } finally { if (timer) clearTimeout(timer); }
-    }
 
     /* ---------- State ---------- */
     let currentDate = new Date();
@@ -664,10 +644,9 @@
     let currentLon = -123.18;
     let currentStationCode = '07654';
     let currentStationName = 'New Westminster';
-    let currentStation = null; // normalized station object incl. country: 'CA' | 'US'
-    let tideUnit = store.get('tide_display_unit') || 'ft';
-    let riskThresholdMeters = Number(store.get('tide_risk_threshold_m'));
-    if (!Number.isFinite(riskThresholdMeters) || store.get('tide_risk_threshold_m') === null) riskThresholdMeters = null;
+    let tideUnit = localStorage.getItem('tide_display_unit') || 'ft';
+    let riskThresholdMeters = Number(localStorage.getItem('tide_risk_threshold_m'));
+    if (!Number.isFinite(riskThresholdMeters) || localStorage.getItem('tide_risk_threshold_m') === null) riskThresholdMeters = null;
     let lastDailyLineData = [];
     let lastDailyPointData = [];
     let lastWeeklyPoints = [];
@@ -682,13 +661,11 @@
         const v = searchInput.value.toLowerCase();
         suggestionsList.innerHTML = "";
         if (allStations.length === 0) { suggestionsList.innerHTML = "<li class='suggestion-item'>Loading...</li>"; suggestionsList.style.display = 'block'; return; }
-        const matches = allStations.filter(s => s.officialName.toLowerCase().includes(v))
-            .sort((a,b) => (b.officialName.toLowerCase().startsWith(v) - a.officialName.toLowerCase().startsWith(v)) || a.officialName.localeCompare(b.officialName))
-            .slice(0, 10);
+        const matches = allStations.filter(s => s.officialName.toLowerCase().includes(v)).slice(0, 10);
         if (matches.length === 0) { suggestionsList.innerHTML = "<li class='suggestion-item' style='color:#999'>No results</li>"; }
         else {
             matches.forEach(s => {
-                const li = document.createElement('li'); li.className = 'suggestion-item'; li.textContent = s.officialName + (s.country === 'US' ? ' 🇺🇸' : ' 🇨🇦');
+                const li = document.createElement('li'); li.className = 'suggestion-item'; li.innerText = s.officialName;
                 li.onclick = (e) => { e.stopPropagation(); selectStation(s); };
                 suggestionsList.appendChild(li);
             });
@@ -697,19 +674,18 @@
     }
 
     function selectStation(s, opts) {
-        currentStation = s;
         currentStationCode = s.code;
         currentStationName = s.officialName;
 
-        store.set('tide_station_code', s.code);
-        store.set('tide_station_name', s.officialName);
+        localStorage.setItem('tide_station_code', s.code);
+        localStorage.setItem('tide_station_name', s.officialName);
 
         searchInput.value = s.officialName;
         suggestionsList.style.display = 'none';
 
         // Keep the current view in the hash, update the query string for sharing
         const newUrl = `${window.location.pathname}?code=${s.code}&name=${encodeURIComponent(s.officialName)}${window.location.hash}`;
-        try { window.history.replaceState({ path: newUrl }, '', newUrl); } catch(e) {}
+        window.history.replaceState({ path: newUrl }, '', newUrl);
 
         document.title = `${s.officialName} Tide Chart & Weather - Tide Canada`;
 
@@ -723,124 +699,56 @@
         showView(location.hash.replace('#', ''));
         updateDateDisplay();
         initMap();
-        updateTideControls();
+
+        await fetchStations();
 
         const urlParams = new URLSearchParams(window.location.search);
         const codeParam = urlParams.get('code');
+        const savedCode = '07654'; // Keep the requested station fixed to New Westminster
+
         if (codeParam) {
-            currentStationCode = codeParam;
-            const nameParam = urlParams.get('name');
-            if (nameParam) { currentStationName = nameParam; searchInput.value = nameParam; }
-        } else {
-            currentStationCode = '07654'; // New Westminster default
-            currentStationName = 'New Westminster';
-            searchInput.value = currentStationName;
-        }
-        // Show the tide right away; station lists (DFO + the large NOAA list)
-        // load in the background and fill search/markers as each arrives.
-        fetchTideData();
-        fetchStations().then(() => {
-            const s = allStations.find(st => st.code === currentStationCode);
-            if (s && !currentStation) {
-                currentStation = s;
+            const s = allStations.find(st => st.code === codeParam);
+            if (s) { selectStation(s, { stay: true }); } else { fetchTideData(); }
+        } else if (savedCode) {
+            const s = allStations.find(st => st.code === savedCode);
+            if (s) {
+                currentStationCode = s.code;
                 currentStationName = s.officialName;
                 searchInput.value = s.officialName;
-                if (s.latitude) { currentLat = s.latitude; currentLon = s.longitude; updateMapMarker(); }
             }
-        });
+            fetchTideData();
+        } else {
+            searchInput.value = currentStationName;
+            fetchTideData();
+        }
+        updateTideControls();
     }
 
-    let markerLayer = null;
-    let stationPinIcon = null;
-    const markerCodes = new Set();
     function initMap() {
         if (map) return;
         const mapContainer = document.getElementById('map');
-        if (!mapContainer || typeof L === 'undefined') return;
+        if (!mapContainer) return;
         map = L.map('map').setView([49.1, -123.1], 6);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM' }).addTo(map);
-        stationPinIcon = L.icon({
-            iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-            iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-            shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-            iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
-        });
-        markerLayer = L.layerGroup().addTo(map);
         updateWindyMap();
     }
-    const markerQueue = [];
-    let markerQueueRunning = false;
-    function addStationMarkers(list) {
-        if (!map || !markerLayer || typeof L === 'undefined') return;
-        // ~2,800 Canada+US pins: add in small batches so the page stays responsive.
-        markerQueue.push(...list);
-        if (markerQueueRunning) return;
-        markerQueueRunning = true;
-        const step = () => {
-            const batch = markerQueue.splice(0, 250);
-            batch.forEach(s => {
-            if (!s.latitude || !s.longitude || markerCodes.has(s.code)) return;
-            // Search covers every NOAA station; the map shows reference stations to stay fast on phones.
-            if (s.country === 'US' && s.stationType && s.stationType !== 'R') return;
-            markerCodes.add(s.code);
-            // Original Leaflet pin (same as pre-US version), explicit icon URLs
-            // so pins render even where Leaflet cannot auto-detect its image path.
-            const marker = L.marker([s.latitude, s.longitude], { icon: stationPinIcon, title: s.officialName });
-            marker.bindPopup(`<b>${s.officialName}</b><br><button class="map-popup-btn" onclick="selectStationByCode('${s.code}')">Select</button>`);
-            marker.addTo(markerLayer);
-            });
-            if (markerQueue.length) setTimeout(step, 0);
-            else markerQueueRunning = false;
-        };
-        step();
-    }
-    function mergeStations(list) {
-        const known = new Map(allStations.map(s => [s.code, s]));
-        list.forEach(s => { if (!known.has(s.code)) { allStations.push(s); known.set(s.code, s); } });
-        addStationMarkers(list);
-    }
-
-    // Curated U.S. fallback if the NOAA station list cannot be loaded.
-    const US_FALLBACK_STATIONS = [
-        ['9447130','Seattle','WA',47.6026,-122.3393],['9414290','San Francisco','CA',37.8063,-122.4659],
-        ['9410660','Los Angeles','CA',33.72,-118.272],['9410170','San Diego','CA',32.7142,-117.1736],
-        ['8771450','Galveston Pier 21','TX',29.31,-94.7933],['8723214','Virginia Key','FL',25.7314,-80.1618],
-        ['8518750','The Battery','NY',40.7006,-74.0142],['8443970','Boston','MA',42.3539,-71.0503],
-        ['8418150','Portland','ME',43.6567,-70.2467],['9455920','Anchorage','AK',61.2375,-149.8903],
-        ['1612340','Honolulu','HI',21.3067,-157.8667],['9443090','Neah Bay','WA',48.3703,-124.6019],
-        ['9439040','Astoria','OR',46.2079,-123.7683],['8574680','Baltimore','MD',39.2667,-76.5783],
-        ['8658120','Wilmington','NC',34.2275,-77.9536],['8726520','St. Petersburg','FL',27.7606,-82.6269]
-    ].map(([id,name,state,lat,lng]) => ({ id:'US-'+id, noaaId:id, code:'US-'+id, officialName:`${name}, ${state} (US)`, latitude:lat, longitude:lng, country:'US' }));
-
-    // Major Canadian stations shown immediately, even before/if the DFO list loads.
-    const CA_FALLBACK_STATIONS = [
-        ['07654','New Westminster',49.2,-122.91],['07607','Steveston',49.12,-123.18],
-        ['07735','Vancouver',49.29,-123.11],['07795','Point Atkinson',49.34,-123.25],
-        ['07120','Victoria',48.42,-123.37],['07917','Nanaimo',49.16,-123.95],
-        ['09354','Prince Rupert',54.32,-130.32],['08615','Tofino',49.15,-125.91]
-    ].map(([code,name,lat,lng]) => ({ code, officialName:name, latitude:lat, longitude:lng, country:'CA' }));
 
     async function fetchStations() {
-        // Fallbacks first so search + map markers work instantly.
-        mergeStations(CA_FALLBACK_STATIONS);
-        mergeStations(US_FALLBACK_STATIONS);
-        const caPromise = fetchTimeout('https://api-iwls.dfo-mpo.gc.ca/api/v1/stations', null, 20000)
-            .then(r => { if (!r.ok) throw new Error('DFO stations HTTP '+r.status); return r.json(); })
-            .then(list => { if (Array.isArray(list)) mergeStations(list.map(s => ({ ...s, country:'CA' }))); })
-            .catch(e => console.error('Failed to load Canadian stations', e));
-        const usPromise = fetchTimeout('https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions', null, 30000)
-            .then(r => { if (!r.ok) throw new Error('NOAA stations HTTP '+r.status); return r.json(); })
-            .then(data => {
-                if (data && Array.isArray(data.stations) && data.stations.length) {
-                    mergeStations(data.stations
-                        .filter(s => s.id && s.name && Number.isFinite(Number(s.lat)) && Number.isFinite(Number(s.lng)))
-                        .map(s => ({ id:'US-'+s.id, noaaId:String(s.id), code:'US-'+s.id,
-                            officialName:`${s.name}${s.state ? ', '+s.state : ''} (US)`,
-                            latitude:Number(s.lat), longitude:Number(s.lng), country:'US', stationType:s.type })));
-                }
-            })
-            .catch(e => console.error('Failed to load NOAA stations, using fallback list', e));
-        await Promise.allSettled([caPromise, usPromise]);
+        try {
+            const resp = await fetch('https://api-iwls.dfo-mpo.gc.ca/api/v1/stations');
+            allStations = await resp.json();
+
+            if (map) {
+                allStations.forEach(s => {
+                    if (s.latitude) {
+                        const m = L.marker([s.latitude, s.longitude]).addTo(map);
+                        m.bindPopup(`<b>${s.officialName}</b><br><button class="map-popup-btn" onclick="selectStationByCode('${s.code}')">Select</button>`);
+                    }
+                });
+            }
+        } catch (e) {
+            console.error("Failed to load stations", e);
+        }
     }
 
     function updateMapMarker() {
@@ -863,60 +771,37 @@
         const loader = document.getElementById('chartLoading');
         const retryBtn = document.getElementById('retryBtn');
         loader.style.display = 'flex'; retryBtn.style.display = 'none';
-        document.getElementById('loadingText').textContent = "Loading Data...";
+        document.getElementById('loadingText').innerText = "Loading Data...";
         if (myChart) myChart.destroy();
 
         try {
             let sObj = null;
             if (allStations.length > 0) sObj = allStations.find(s => s.code === currentStationCode);
 
-            if (!sObj && !String(currentStationCode).startsWith('US-')) {
+            if (!sObj) {
                 try {
-                    const r = await fetchTimeout(`https://api-iwls.dfo-mpo.gc.ca/api/v1/stations?code=${currentStationCode}`, null, 15000);
+                    const r = await fetch(`https://api-iwls.dfo-mpo.gc.ca/api/v1/stations?code=${currentStationCode}`);
                     const d = await r.json();
                     if (d.length > 0) sObj = d[0];
                 } catch (e) {}
             }
 
-            if (!sObj && currentStation && currentStation.code === currentStationCode) sObj = currentStation;
-            if (!sObj && String(currentStationCode).startsWith('US-')) {
-                const noaaId = String(currentStationCode).slice(3);
-                sObj = US_FALLBACK_STATIONS.find(s => s.noaaId === noaaId)
-                    || { code: currentStationCode, noaaId, officialName: currentStationName, country: 'US' };
-            }
-            if (!sObj) sObj = CA_FALLBACK_STATIONS.find(s => s.code === currentStationCode) || null;
-            // Fallback CA stations have no DFO id yet; resolve it by code.
-            if (sObj && sObj.country === 'CA' && !sObj.id) {
-                try {
-                    const r = await fetchTimeout(`https://api-iwls.dfo-mpo.gc.ca/api/v1/stations?code=${sObj.code}`, null, 15000);
-                    const d = await r.json();
-                    if (Array.isArray(d) && d.length) sObj = { ...d[0], country: 'CA' };
-                } catch (e) {}
-            }
             if (sObj && sObj.latitude) {
-                currentStation = sObj;
                 currentLat = sObj.latitude; currentLon = sObj.longitude;
                 updateMapMarker();
-                fetchWeather(currentLat, currentLon, sObj.country);
+                fetchWeather(currentLat, currentLon);
             }
 
             const start = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate(), 0, 0, 0).toISOString();
             const end = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate(), 23, 59, 59).toISOString();
 
-            if (sObj) fetchWeekly(sObj);
+            if (sObj) fetchWeekly(sObj.id);
 
-            if (!sObj) throw new Error(`Station ${currentStationCode} was not found.`);
-            if (sObj.country === 'US') {
-                const { lineData, pointData } = await fetchNoaaTide(sObj.noaaId, currentDate, currentDate);
-                loader.style.display = 'none';
-                document.getElementById('currentInfo').textContent = `Current Station: ${currentStationName} — NOAA CO-OPS, MLLW datum, heights shown in ${tideUnit} (toggle ft/m above)`;
-                renderChart(lineData, pointData);
-                return;
-            }
+            if (!sObj) throw new Error(`DFO station 07654 (New Westminster) was not found.`);
             const idToUse = sObj.id;
             const [resCurve, resHilo] = await Promise.all([
-                fetchTimeout(`https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/${idToUse}/data?time-series-code=wlp&from=${start}&to=${end}`, null, 20000),
-                fetchTimeout(`https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/${idToUse}/data?time-series-code=wlp-hilo&from=${start}&to=${end}`, null, 20000)
+                fetch(`https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/${idToUse}/data?time-series-code=wlp&from=${start}&to=${end}`),
+                fetch(`https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/${idToUse}/data?time-series-code=wlp-hilo&from=${start}&to=${end}`)
             ]);
             if (!resCurve.ok) throw new Error(`Tide curve API error: HTTP ${resCurve.status}`);
             if (!resHilo.ok) throw new Error(`High/low tide API error: HTTP ${resHilo.status}`);
@@ -930,12 +815,12 @@
             const pointData = hiloData.map(i => ({ x: i.eventDate, y: i.value }));
 
             loader.style.display = 'none';
-            document.getElementById('currentInfo').textContent = `Current Station: ${currentStationName} — CHS, heights shown in ${tideUnit} (toggle ft/m above)`;
+            document.getElementById('currentInfo').innerText = `Current Station: ${currentStationName}`;
             renderChart(lineData, pointData);
 
         } catch (e) {
             console.error(e);
-            document.getElementById('loadingText').textContent = `Data Unavailable: ${e.message || 'Please check your connection.'}`;
+            document.getElementById('loadingText').innerText = `Data Unavailable: ${e.message || 'Please check your connection.'}`;
             retryBtn.style.display = 'block';
             renderChart([], []);
         }
@@ -954,7 +839,7 @@
     function setTideUnit(unit) {
         if (unit !== 'ft' && unit !== 'm') return;
         tideUnit = unit;
-        store.set('tide_display_unit', unit);
+        localStorage.setItem('tide_display_unit', unit);
         updateTideControls();
         if (myChart || lastDailyLineData.length || lastDailyPointData.length) renderChart(lastDailyLineData, lastDailyPointData);
         if (weeklyChart || lastWeeklyPoints.length) renderWeeklyChart(lastWeeklyPoints);
@@ -962,7 +847,7 @@
     function setRiskThreshold(meters) {
         if (!Number.isFinite(meters)) return;
         riskThresholdMeters = meters;
-        store.set('tide_risk_threshold_m', String(meters));
+        localStorage.setItem('tide_risk_threshold_m', String(meters));
         updateTideControls();
         if (lastDailyLineData.length) renderChart(lastDailyLineData, lastDailyPointData);
         if (lastWeeklyPoints.length) renderWeeklyChart(lastWeeklyPoints);
@@ -1019,10 +904,6 @@
     }
 
     function renderChart(lineData, pointData) {
-        if (typeof Chart === 'undefined') {
-            document.getElementById('currentInfo').textContent = 'Chart library failed to load. Please check your connection and reload.';
-            return;
-        }
         if (myChart) { myChart.destroy(); myChart = null; }
         lastDailyLineData = lineData;
         lastDailyPointData = pointData;
@@ -1126,108 +1007,23 @@
         updateTideControls();
     }
 
-    function yyyymmdd(d) { return d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0'); }
-    // NOAA CO-OPS predictions. units=metric returns metres, matching the chart's
-    // internal unit; the existing ft/m toggle converts for display (US default ft).
-    async function fetchNoaaTide(noaaId, fromDate, toDate, hiloOnly) {
-        const base = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=TideCanada'
-            + `&begin_date=${yyyymmdd(fromDate)}&end_date=${yyyymmdd(toDate)}&datum=MLLW&station=${encodeURIComponent(noaaId)}`
-            + '&time_zone=lst_ldt&units=metric&format=json';
-        const parse = (data) => ((data && data.predictions) || [])
-            .map(p => ({ x: p.t.replace(' ', 'T'), y: Number(p.v) }))
-            .filter(p => Number.isFinite(p.y));
-        if (hiloOnly) {
-            const r = await fetch(base + '&interval=hilo');
-            if (!r.ok) throw new Error(`NOAA tide API error: HTTP ${r.status}`);
-            const data = await r.json();
-            if (data.error) throw new Error('NOAA: ' + (data.error.message || 'no predictions for this station'));
-            return parse(data);
-        }
-        const [resCurve, resHilo] = await Promise.all([fetch(base + '&interval=6'), fetch(base + '&interval=hilo')]);
-        if (!resCurve.ok) throw new Error(`NOAA tide API error: HTTP ${resCurve.status}`);
-        if (!resHilo.ok) throw new Error(`NOAA high/low API error: HTTP ${resHilo.status}`);
-        const curve = await resCurve.json(), hilo = await resHilo.json();
-        const pointData = parse(hilo);
-        let lineData = parse(curve);
-        if (!lineData.length && pointData.length > 1) {
-            // Subordinate NOAA stations publish high/low only; draw a smooth
-            // cosine curve between those published points.
-            lineData = [];
-            for (let i = 0; i < pointData.length - 1; i++) {
-                const t0 = new Date(pointData[i].x).getTime(), t1 = new Date(pointData[i+1].x).getTime();
-                for (let t = t0; t < t1; t += 30 * 60 * 1000) {
-                    const f = (t - t0) / (t1 - t0);
-                    lineData.push({ x: new Date(t).toISOString(), y: pointData[i].y + (pointData[i+1].y - pointData[i].y) * (1 - Math.cos(Math.PI * f)) / 2 });
-                }
-            }
-            lineData.push(pointData[pointData.length - 1]);
-        }
-        if (!lineData.length) throw new Error('NOAA: ' + ((curve.error && curve.error.message) || 'no tide predictions for this station/date'));
-        return { lineData, pointData };
-    }
-
-    // U.S. weather/wind from the National Weather Service (api.weather.gov).
-    // Values are converted to °C and km/h to match the existing cards.
-    async function fetchNwsWeather(lat, lon) {
-        const pointsRes = await fetch(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, { headers: { 'Accept': 'application/geo+json' } });
-        if (!pointsRes.ok) throw new Error('NWS points HTTP ' + pointsRes.status);
-        const points = await pointsRes.json();
-        const hourlyUrl = points.properties && points.properties.forecastHourly;
-        const dailyUrl = points.properties && points.properties.forecast;
-        if (!hourlyUrl) throw new Error('NWS forecast unavailable here');
-        const [hourlyRes, dailyRes] = await Promise.all([
-            fetch(hourlyUrl, { headers: { 'Accept': 'application/geo+json' } }),
-            dailyUrl ? fetch(dailyUrl, { headers: { 'Accept': 'application/geo+json' } }) : Promise.resolve(null)
-        ]);
-        if (!hourlyRes.ok) throw new Error('NWS hourly HTTP ' + hourlyRes.status);
-        const hourly = await hourlyRes.json();
-        const now = (hourly.properties.periods || [])[0];
-        if (now) {
-            const tempC = now.temperatureUnit === 'F' ? (now.temperature - 32) * 5 / 9 : now.temperature;
-            document.getElementById('valTemp').textContent = Math.round(tempC) + '°';
-            const mph = parseFloat(String(now.windSpeed || '0'));
-            const kmh = Math.round((Number.isFinite(mph) ? mph : 0) * 1.60934);
-            document.getElementById('valWind').textContent = kmh + ' km';
-            const note = document.getElementById('sailingNote');
-            if (kmh < 10) { note.textContent = '🍃 Calm. Good for motoring.'; note.style.background = '#e8f5e9'; note.style.color = '#2e7d32'; }
-            else if (kmh < 25) { note.textContent = '⛵ Good breeze.'; note.style.background = '#e3f2fd'; note.style.color = '#0d47a1'; }
-            else { note.textContent = '⚠️ Strong winds.'; note.style.background = '#ffebee'; note.style.color = '#c62828'; }
-            const precip = now.probabilityOfPrecipitation && now.probabilityOfPrecipitation.value;
-            document.getElementById('valRain').textContent = (precip == null ? '--' : precip + '%');
-        }
-        if (dailyRes && dailyRes.ok) {
-            const daily = await dailyRes.json();
-            const periods = (daily.properties.periods || []).filter(p => p.isDaytime).slice(0, 7);
-            document.getElementById('longRangeContainer').innerHTML = periods.map(p => {
-                const d = new Date(p.startTime);
-                const tempC = p.temperatureUnit === 'F' ? (p.temperature - 32) * 5 / 9 : p.temperature;
-                const icon = /rain|shower|storm/i.test(p.shortForecast || '') ? '🌧️' : (/cloud/i.test(p.shortForecast || '') ? '☁️' : '☀️');
-                const precip = p.probabilityOfPrecipitation && p.probabilityOfPrecipitation.value;
-                return `<div class="daily-card"><div style="font-weight:bold">${d.getDate()}/${d.getMonth()+1}</div><div style="font-size:1.5rem; margin:5px 0;">${icon}</div><div style="font-weight:600">${Math.round(tempC)}°</div><div style="font-size:0.8rem; color:#666">${precip == null ? '' : precip + '% rain'}</div></div>`;
-            }).join('');
-        }
-    }
-
-    async function fetchWeather(lat, lon, country) {
-        if (country === 'US') { try { await fetchNwsWeather(lat, lon); return; } catch (e) { console.error('NWS weather failed, falling back to Open-Meteo', e); } }
+    async function fetchWeather(lat, lon) {
         try {
             const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_sum&timezone=auto&forecast_days=14`;
             const res = await fetch(url);
-            if (!res.ok) throw new Error('Open-Meteo HTTP ' + res.status);
             const data = await res.json();
-            if (!data.current_weather) throw new Error('Open-Meteo returned no current weather');
 
             if (data.current_weather) {
-                document.getElementById('valTemp').textContent = data.current_weather.temperature + "°";
-                document.getElementById('valWind').textContent = data.current_weather.windspeed + " km";
+                document.getElementById('valTemp').innerText = data.current_weather.temperature + "°";
+                document.getElementById('valWind').innerText = data.current_weather.windspeed + " km";
                 const ws = data.current_weather.windspeed;
                 const note = document.getElementById('sailingNote');
-                if (ws < 10) { note.textContent = "🍃 Calm. Good for motoring."; note.style.background = "#e8f5e9"; note.style.color = "#2e7d32"; }
-                else if (ws < 25) { note.textContent = "⛵ Good breeze."; note.style.background = "#e3f2fd"; note.style.color = "#0d47a1"; }
-                else { note.textContent = "⚠️ Strong winds."; note.style.background = "#ffebee"; note.style.color = "#c62828"; }
+                if (ws < 10) { note.innerText = "🍃 Calm. Good for motoring."; note.style.background = "#e8f5e9"; note.style.color = "#2e7d32"; }
+                else if (ws < 25) { note.innerText = "⛵ Good breeze."; note.style.background = "#e3f2fd"; note.style.color = "#0d47a1"; }
+                else { note.innerText = "⚠️ Strong winds."; note.style.background = "#ffebee"; note.style.color = "#c62828"; }
             }
             if (data.daily) {
-                document.getElementById('valRain').textContent = data.daily.precipitation_sum[0] + "mm";
+                document.getElementById('valRain').innerText = data.daily.precipitation_sum[0] + "mm";
                 const sr = new Date(data.daily.sunrise[0]).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                 const ss = new Date(data.daily.sunset[0]).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                 document.getElementById('valSun').innerHTML = `${sr}<br>${ss}`;
@@ -1240,61 +1036,21 @@
                 });
                 document.getElementById('longRangeContainer').innerHTML = html;
             }
-        } catch (e) {
-            // Open-Meteo can rate-limit (HTTP 429); fall back to MET Norway so
-            // wind/weather cards never stay blank for Canada (or US) stations.
-            try { await fetchMetWeather(lat, lon); } catch (e2) { console.error('Weather unavailable', e, e2); }
-        }
-    }
-
-    async function fetchMetWeather(lat, lon) {
-        const res = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`);
-        if (!res.ok) throw new Error('MET Norway HTTP ' + res.status);
-        const data = await res.json();
-        const series = (data.properties && data.properties.timeseries) || [];
-        if (!series.length) throw new Error('MET Norway returned no forecast');
-        const now = series[0].data.instant.details;
-        const kmh = Math.round((now.wind_speed || 0) * 3.6);
-        document.getElementById('valTemp').textContent = Math.round(now.air_temperature) + '°';
-        document.getElementById('valWind').textContent = kmh + ' km';
-        const note = document.getElementById('sailingNote');
-        if (kmh < 10) { note.textContent = '🍃 Calm. Good for motoring.'; note.style.background = '#e8f5e9'; note.style.color = '#2e7d32'; }
-        else if (kmh < 25) { note.textContent = '⛵ Good breeze.'; note.style.background = '#e3f2fd'; note.style.color = '#0d47a1'; }
-        else { note.textContent = '⚠️ Strong winds.'; note.style.background = '#ffebee'; note.style.color = '#c62828'; }
-        const byDay = new Map();
-        series.forEach(item => {
-            const d = new Date(item.time);
-            const key = d.toLocaleDateString('en-CA');
-            if (!byDay.has(key)) byDay.set(key, { date: d, max: -Infinity, precip: 0 });
-            const day = byDay.get(key);
-            const t = item.data.instant.details.air_temperature;
-            if (Number.isFinite(t)) day.max = Math.max(day.max, t);
-            const p1 = item.data.next_1_hours && item.data.next_1_hours.details;
-            if (p1 && Number.isFinite(p1.precipitation_amount)) day.precip += p1.precipitation_amount;
-        });
-        const days = [...byDay.values()].slice(0, 7);
-        if (days.length) document.getElementById('valRain').textContent = days[0].precip.toFixed(1) + 'mm';
-        document.getElementById('longRangeContainer').innerHTML = days.map(day =>
-            `<div class="daily-card"><div style="font-weight:bold">${day.date.getDate()}/${day.date.getMonth() + 1}</div><div style="font-size:1.5rem; margin:5px 0;">${day.precip > 1 ? '🌧️' : '☁️'}</div><div style="font-weight:600">${Math.round(day.max)}°</div><div style="font-size:0.8rem; color:#666">${day.precip.toFixed(1)}mm</div></div>`
-        ).join('');
+        } catch (e) {}
     }
 
     /* ---------- Weekly tide graph ---------- */
-    async function fetchWeekly(stationOrId) {
+    async function fetchWeekly(sid) {
         try {
             const s = new Date(); s.setHours(0, 0, 0, 0);
             const e = new Date(s.getTime() + 7 * 24 * 3600 * 1000);
-            let pts;
-            if (stationOrId && stationOrId.country === 'US') {
-                const hilo = await fetchNoaaTide(stationOrId.noaaId, s, new Date(e.getTime() - 1000), true);
-                pts = hilo.map(d => ({ x: new Date(d.x).getTime(), y: d.y })).sort((a, b) => a.x - b.x);
-            } else {
-                const sid = stationOrId && stationOrId.id ? stationOrId.id : stationOrId;
-                const url = `https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/${sid}/data?time-series-code=wlp-hilo&from=${s.toISOString()}&to=${e.toISOString()}`;
-                const res = await fetch(url);
-                const data = await res.json();
-                pts = data.map(d => ({ x: new Date(d.eventDate).getTime(), y: d.value })).sort((a, b) => a.x - b.x);
-            }
+            const url = `https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/${sid}/data?time-series-code=wlp-hilo&from=${s.toISOString()}&to=${e.toISOString()}`;
+            const res = await fetch(url);
+            const data = await res.json();
+
+            const pts = data
+                .map(d => ({ x: new Date(d.eventDate).getTime(), y: d.value }))
+                .sort((a, b) => a.x - b.x);
 
             // High/Low by comparing with neighbours (instead of a fixed 3m threshold)
             const mean = pts.reduce((a, p) => a + p.y, 0) / (pts.length || 1);
@@ -1322,7 +1078,6 @@
     }
 
     function renderWeeklyChart(pts) {
-        if (typeof Chart === 'undefined') return;
         if (weeklyChart) weeklyChart.destroy();
         const ctx = document.getElementById('weeklyChart').getContext('2d');
         weeklyChart = new Chart(ctx, {
@@ -1366,7 +1121,7 @@
     }
 
     function changeDate(off) { currentDate.setDate(currentDate.getDate() + off); updateDateDisplay(); fetchTideData(); }
-    function updateDateDisplay() { document.getElementById('dateDisplay').textContent = currentDate.toLocaleDateString('en-CA'); }
+    function updateDateDisplay() { document.getElementById('dateDisplay').innerText = currentDate.toLocaleDateString('en-CA'); }
 </script>
 
 <script>
@@ -1380,7 +1135,7 @@ function renderBanners(d){
     });
   });
 }
-fetch('banners.json').then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(renderBanners).catch(()=>{});
+fetch('banners.json').then(r=>r.json()).then(renderBanners).catch(()=>{});
 </script>
 </body>
 </html>
